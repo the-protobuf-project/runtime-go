@@ -65,7 +65,10 @@
 //
 // The gRPC health service (grpc.health.v1) and server reflection are
 // registered automatically. A /healthz HTTP endpoint is also added on the
-// HTTP mux.
+// HTTP mux. The health service reports the server as SERVING; set a status for
+// the server or for any one service with [HybridServer.SetServingStatus]:
+//
+//	srv.SetServingStatus("fleet.v1.RobotTaskService", grpc_health_v1.HealthCheckResponse_NOT_SERVING)
 //
 // # MCP (Model Context Protocol)
 //

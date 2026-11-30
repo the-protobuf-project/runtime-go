@@ -11,8 +11,6 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/health"
-	"google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 	"google.golang.org/grpc/test/bufconn"
 )
@@ -130,20 +128,6 @@ func (s *HybridServer) gatewayDialOption() grpc.DialOption {
 	return grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) {
 		return lis.DialContext(ctx)
 	})
-}
-
-// registerHealth enables the standard gRPC health checking service if specified
-// in the server options. It sets the default status for the main service to SERVING.
-func (s *HybridServer) registerHealth() {
-	if s.opts.EnableHealth {
-		shared.Telemetry().Logger.Debugf("gRPC: registering health check service (grpc.health.v1)")
-		healthServer := health.NewServer()
-		grpc_health_v1.RegisterHealthServer(s.grpcServer, healthServer)
-		healthServer.SetServingStatus("", grpc_health_v1.HealthCheckResponse_SERVING)
-		shared.Telemetry().Logger.Debugf("gRPC: health check status set to SERVING")
-	} else {
-		shared.Telemetry().Logger.Debugf("gRPC: health check disabled (EnableHealth=false)")
-	}
 }
 
 // registerReflection enables the gRPC reflection service, which allows clients
