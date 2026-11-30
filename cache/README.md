@@ -9,6 +9,7 @@ strategies, implemented once, running on whichever server you point them at.
 | Dragonfly | [`cache/dragonfly`](./dragonfly) | implemented |
 | memcached | [`cache/memcached`](./memcached) | implemented |
 | Cloudflare Workers KV | [`cache/workerskv`](./workerskv) | implemented (official SDK; eventually consistent, no conditional writes) |
+| In-process | [`cache/memory`](./memory) | implemented (one process, no server; nothing shared between replicas) |
 | Any RESP server | [`cache/resp`](./resp) | the driver the first two are presets over |
 
 To purge what Cloudflare's CDN has cached for a zone - by URL, tag, host or
