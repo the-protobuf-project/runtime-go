@@ -178,7 +178,7 @@ sensor, err := bridge.CapnProto(data).Sensor()   // cap'n proto -> proto
 </details>
 
 <details>
-<summary><b>cache</b> (9 packages)</summary>
+<summary><b>cache</b> (10 packages)</summary>
 
 **Install**
 
@@ -201,6 +201,7 @@ db, err := c.SetDatabase(ctx, "orders")
 | [`cache/core`](cache/core) | Implements every cache strategy once, over a Driver. |
 | [`cache/dragonfly`](cache/dragonfly) | The Dragonfly preset. |
 | [`cache/memcached`](cache/memcached) | The memcached backend, and the argument for the driver split. |
+| [`cache/memory`](cache/memory) | An in-process cache backend: a map behind the same driver contract as Redis, so a single-process deployment caches without a server. |
 | [`cache/redis`](cache/redis) | The Redis preset. |
 | [`cache/resp`](cache/resp) | The driver for anything speaking the Redis serialization protocol: Redis itself, Dragonfly, Valkey, KeyDB. |
 | [`cache/shared`](cache/shared) | Holds the telemetry this module's code logs and measures through. |
