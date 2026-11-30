@@ -17,6 +17,7 @@ import (
 	"github.com/the-protobuf-project/runtime-go/grpc/options"
 	"github.com/the-protobuf-project/runtime-go/grpc/shared"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/health"
 	"google.golang.org/grpc/test/bufconn"
 	"google.golang.org/protobuf/encoding/protojson"
 )
@@ -56,6 +57,7 @@ type HybridServer struct {
 	mcpEndpoint      string                         // path serving every MCP service as one server ("" = none; WithMCPEndpoint)
 	mcpNoServicePath bool                           // skip each MCP service's own base path (WithoutMCPServicePaths)
 	mcpStateless     bool                           // serve MCP streamable HTTP without sessions (WithStatelessMCP)
+	health           *health.Server                 // grpc.health.v1 statuses, kept across Restart (SetServingStatus)
 	cert             *tls.Certificate               // TLS certificate for secure connections
 	unaryInts        []grpc.UnaryServerInterceptor  // caller-supplied unary interceptors (chained in order)
 	streamInts       []grpc.StreamServerInterceptor // caller-supplied stream interceptors (WithStreamInterceptors)
@@ -90,6 +92,10 @@ func NewHybridServer(opts options.Options, extraOpts ...Option) *HybridServer {
 	s := &HybridServer{
 		opts:            opts,
 		shutdownTimeout: defaultShutdownTimeout,
+		// One health server for the life of the HybridServer, so a status set
+		// before Start, or before a Restart, is the one served. It starts with
+		// the server as a whole SERVING.
+		health: health.NewServer(),
 		// Defaults: EmitUnpopulated ensures default values (false, 0, "", [])
 		// appear in JSON responses so clients receive the full Grafana dashboard
 		// shape; camelCase field names match the historical gateway behavior.
