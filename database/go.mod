@@ -3,13 +3,13 @@ module github.com/the-protobuf-project/runtime-go/database
 go 1.26.4
 
 require (
-	github.com/arangodb/go-driver/v2 v2.4.1
+	github.com/arangodb/go-driver/v2 v2.4.2
 	github.com/cloudflare/cloudflare-go/v7 v7.15.0
 	github.com/glebarez/sqlite v1.11.0
 	github.com/google/uuid v1.6.0
 	github.com/oh-tarnished/opensearch-go-sdk v0.1.1
 	github.com/oklog/ulid/v2 v2.1.2
-	github.com/redis/go-redis/v9 v9.23.0
+	github.com/redis/go-redis/v9 v9.24.1
 	github.com/the-protobuf-project/runtime-go/cache v0.0.0-20261118052056-98385b147b4d
 	github.com/the-protobuf-project/runtime-go/telemetry v0.0.0-20261118052056-98385b147b4d
 	go.mongodb.org/mongo-driver/v2 v2.10.1
