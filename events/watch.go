@@ -76,9 +76,13 @@ type Update[R proto.Message] struct {
 //
 // Changed runs on the writer's goroutine and never blocks it: a subscriber
 // whose queue is full misses the name, and its overflowed function reports
-// true once. Check it after each receive; when it reports true the queue no
-// longer holds every change, so read the snapshot again and send the
-// difference, or end the stream and let the client resubscribe.
+// true once. Check it after each receive; a drop is always visible to the
+// check that follows some later receive, never left behind an empty queue.
+// It may also report an overflow that, racing a receive, dropped nothing.
+// When it reports true the queue no longer holds every change: end the
+// stream so the client resubscribes and replaces its state with the new
+// snapshot, or send a snapshot the client knows replaces what it holds (one
+// that lists only live records cannot tell it about a delete it missed).
 type Watch[R proto.Message] struct {
 	spec    WatchSpec[R]
 	pattern []string
@@ -112,7 +116,15 @@ func (w *Watch[R]) Changed(_ context.Context, name string) {
 		select {
 		case s.ch <- name:
 		default:
+			// Flag first, then try once more: either the queue is still full,
+			// so the subscriber has a name to receive after the flag is set
+			// and sees it on that receive's check, or the retry lands and
+			// wakes a subscriber that drained the queue in between.
 			s.overflow.Store(true)
+			select {
+			case s.ch <- name:
+			default:
+			}
 		}
 	}
 }

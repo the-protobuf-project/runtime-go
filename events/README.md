@@ -88,11 +88,8 @@ func (s *server) WatchTasks(req *taskpb.WatchTasksRequest, stream grpc.ServerStr
         return err
     }
     for name := range names {                         // 3. then the changes
-        if overflowed() {                             // names were dropped
-            if err := s.sendSnapshot(ctx, stream); err != nil {
-                return err
-            }
-            continue
+        if overflowed() {                             // names were dropped:
+            return status.Error(codes.Unavailable, "watch fell behind; subscribe again")
         }
         u, err := watch.Read(ctx, name)               // what is stored, not what was attempted
         if err != nil {
@@ -113,8 +110,11 @@ func (s *server) WatchTasks(req *taskpb.WatchTasksRequest, stream grpc.ServerStr
   that did not land. A delete reads as `Deleted`, with the record for a soft
   delete and without it for a hard one.
 - **Bounded queues.** `Changed` runs on the writer's goroutine and never
-  blocks it. A full queue drops the name and `overflowed()` reports it once:
-  re-read the snapshot (or end the stream and let the client resubscribe).
+  blocks it. A full queue drops the name and `overflowed()` reports it once,
+  on a check after some later receive. End the stream then: the client
+  resubscribes and replaces its state with the new snapshot. Resending a
+  snapshot on the open stream works only if the client knows it replaces what
+  it holds, since a list of live records cannot report a delete it missed.
 - **One process only.** A `Watch` hears the writes made through this process's
   connection, not another replica's nor SQL run beside the repositories. A
   service run as several replicas needs a poll of `update_time` to catch up on
