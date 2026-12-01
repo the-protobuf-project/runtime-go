@@ -16,8 +16,10 @@ type bannerRow struct {
 	Section, Component, Address, Detail string
 }
 
-// bannerFacts is everything the startup banner says. The renderer draws
-// these facts and nothing else.
+// bannerFacts is everything the startup banner says. The default renderer
+// (banner.go) and the plain one built with the runtime_plainbanner tag
+// (banner_plain.go) draw these facts and nothing else, so the two cannot
+// disagree about what the server is listening on.
 type bannerFacts struct {
 	Name        string
 	Version     string

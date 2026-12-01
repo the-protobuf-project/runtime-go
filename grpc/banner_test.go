@@ -1,3 +1,5 @@
+//go:build !runtime_plainbanner
+
 package grpc
 
 import (

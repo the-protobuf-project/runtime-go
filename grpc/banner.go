@@ -1,3 +1,5 @@
+//go:build !runtime_plainbanner
+
 package grpc
 
 import (
@@ -12,6 +14,10 @@ import (
 	"github.com/olekukonko/tablewriter/tw"
 	"github.com/the-protobuf-project/runtime-go/grpc/options"
 )
+
+// The default banner: the service name in ASCII art, a colored build line and
+// a color-coded summary table. Build with the runtime_plainbanner tag to get
+// banner_plain.go instead, which drops go-figure and tablewriter.
 
 // section color palette: each protocol layer gets its own tint.
 var (
