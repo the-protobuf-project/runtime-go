@@ -28,8 +28,10 @@ type Options struct {
 	EnableA2A bool
 	// Environment specifies the server's operating mode (e.g., "production").
 	Environment ServerEnvironment
-	// ExperimentalHttp3 enables experimental HTTP/3 support on the HTTP port + 1.
-	// This requires a valid TLS certificate to be configured.
+	// ExperimentalHttp3 enables experimental HTTP/3 support on the HTTP port + 1
+	// (UDP). It needs a certificate: WithHTTP3Certificate gives HTTP/3 one of
+	// its own and leaves the TCP ports plaintext; WithCertificates makes every
+	// port TLS, and the HTTP port then advertises HTTP/3 with Alt-Svc.
 	ExperimentalHttp3 bool
 }
 

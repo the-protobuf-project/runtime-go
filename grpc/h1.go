@@ -49,7 +49,7 @@ func (s *HybridServer) startHTTPGateway() error {
 
 	s.httpServer = &http.Server{
 		Addr:              httpAddr,
-		Handler:           s.serveHandler(),
+		Handler:           s.withAltSvc(s.serveHandler()),
 		ReadHeaderTimeout: 30 * time.Second,
 		Protocols:         httpProtocols(),
 	}

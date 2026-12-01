@@ -59,6 +59,7 @@ type HybridServer struct {
 	mcpStateless     bool                           // serve MCP streamable HTTP without sessions (WithStatelessMCP)
 	health           *health.Server                 // grpc.health.v1 statuses, kept across Restart (SetServingStatus)
 	cert             *tls.Certificate               // TLS certificate for secure connections
+	http3Cert        *tls.Certificate               // certificate HTTP/3 alone serves (WithHTTP3Certificate); nil = cert
 	unaryInts        []grpc.UnaryServerInterceptor  // caller-supplied unary interceptors (chained in order)
 	streamInts       []grpc.StreamServerInterceptor // caller-supplied stream interceptors (WithStreamInterceptors)
 	enableValidation bool                           // add the protovalidate interceptor at Start (WithValidation)
