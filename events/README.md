@@ -61,6 +61,66 @@ secret, _ := events.NewSecret()   // "whsec_...", returned to the caller once
 sealed, _ := sealer.Seal(secret)  // what the store keeps
 ```
 
+## Watching changes in process
+
+A `Watch` pushes the names of the records this process writes to the
+subscribers watching them, with no store: the business logic of a
+server-streaming `WatchTasks` that a browser holds open. It is a
+`repox.ChangeObserver`, registered on the connection the repositories are
+built from (`repox.Conn.Changes`, or the generated app shell's
+`Connection.Observe`). protoc-gen-service generates `<Resource>Watch(repo)`
+for every resource with `(service.v1.event)`.
+
+```go
+watch := events.NewWatch(events.WatchSpec[*taskpb.Task]{
+    Pattern:  "tasks/*",           // one "*" per name segment
+    Get:      tasks.Get,           // re-reads by name
+    NotFound: repox.IsNotFound,    // a hard delete or a purge
+    Buffer:   64,                  // per subscriber
+})
+conn.Observe(watch)
+
+func (s *server) WatchTasks(req *taskpb.WatchTasksRequest, stream grpc.ServerStreamingServer[taskpb.WatchTasksResponse]) error {
+    ctx := stream.Context()
+    names, overflowed, cancel := watch.Subscribe(ctx) // 1. subscribe
+    defer cancel()
+    if err := s.sendSnapshot(ctx, stream); err != nil { // 2. then the snapshot
+        return err
+    }
+    for name := range names {                         // 3. then the changes
+        if overflowed() {                             // names were dropped:
+            return status.Error(codes.Unavailable, "watch fell behind; subscribe again")
+        }
+        u, err := watch.Read(ctx, name)               // what is stored, not what was attempted
+        if err != nil {
+            return err
+        }
+        if err := stream.Send(toResponse(u)); err != nil { // u.Deleted for a delete
+            return err
+        }
+    }
+    return ctx.Err()
+}
+```
+
+- **Subscribe, then snapshot.** A write that commits while the snapshot is read
+  is delivered too, at worst twice; the other order could miss it.
+- **Re-read by name.** A name is reported after every commit, including one
+  that failed, so `Read` reads what is stored: a stream never sends a write
+  that did not land. A delete reads as `Deleted`, with the record for a soft
+  delete and without it for a hard one.
+- **Bounded queues.** `Changed` runs on the writer's goroutine and never
+  blocks it. A full queue drops the name and `overflowed()` reports it once,
+  on a check after some later receive. End the stream then: the client
+  resubscribes and replaces its state with the new snapshot. Resending a
+  snapshot on the open stream works only if the client knows it replaces what
+  it holds, since a list of live records cannot report a delete it missed.
+- **One process only.** A `Watch` hears the writes made through this process's
+  connection, not another replica's nor SQL run beside the repositories. A
+  service run as several replicas needs a poll of `update_time` to catch up on
+  the others' writes; that catch-up is not part of this package yet. The
+  `Dispatcher` reads the records themselves and has no such limit.
+
 ## Outboxes and brokers
 
 A resource written with protoc-gen-store's transactional outbox
