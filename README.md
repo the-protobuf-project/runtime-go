@@ -590,6 +590,16 @@ operation and outcome, as runtime-rs reports them. Traces cross every process
 boundary in W3C `traceparent` headers: a stream message, an HTTP or GraphQL
 request, a gRPC call, a webhook delivery.
 
+## Build tags
+
+| Tag | Module | Effect |
+| --- | --- | --- |
+| `runtime_plainbanner` | grpc | The startup banner prints the same facts as plain aligned text, dropping go-figure, tablewriter and fatih/color (about 2.2 MB of a stripped binary). HTTP/3 and every other listener are unaffected. |
+
+```sh
+go build -tags runtime_plainbanner -trimpath -ldflags='-s -w' ./cmd/server
+```
+
 ## Development
 
 ```sh

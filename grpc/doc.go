@@ -114,6 +114,20 @@
 //
 // # HTTP/3 (QUIC) — experimental
 //
-// Set [options.Options.H3] to enable HTTP/3. Requires TLS. The Alt-Svc header
-// is injected into HTTP/1.1 responses so compliant clients can upgrade.
+// Set [options.Options.ExperimentalHttp3] to enable HTTP/3. Requires TLS. The
+// Alt-Svc header is injected into HTTP/1.1 responses so compliant clients can
+// upgrade. HTTP/3 is compiled into every build, whatever the tags below.
+//
+// # Startup banner and the runtime_plainbanner build tag
+//
+// [HybridServer.Start] prints a startup banner: the service name as ASCII art,
+// the version, environment and build, and a table of every listener. A
+// size-sensitive release binary can build with the runtime_plainbanner tag:
+//
+//	go build -tags runtime_plainbanner ./cmd/server
+//
+// The banner then prints the same facts as plain aligned text from the
+// standard library, and go-figure, tablewriter and fatih/color are no longer
+// linked, about 2.2 MB less in a stripped binary. Without the tag the banner
+// is unchanged.
 package grpc
