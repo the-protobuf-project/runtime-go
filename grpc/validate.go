@@ -101,9 +101,9 @@ func (s *HybridServer) validateOptions() error {
 	}
 
 	if s.opts.ExperimentalHttp3 {
-		shared.Telemetry().Logger.Debugf("validateOptions: HTTP/3 enabled, cert present=%v", s.cert != nil)
-		if s.cert == nil {
-			return fmt.Errorf("a TLS certificate is required when experimental HTTP/3 support is enabled")
+		shared.Telemetry().Logger.Debugf("validateOptions: HTTP/3 enabled, cert present=%v", s.http3Certificate() != nil)
+		if s.http3Certificate() == nil {
+			return fmt.Errorf("a TLS certificate (WithHTTP3Certificate or WithCertificates) is required when experimental HTTP/3 support is enabled")
 		}
 	}
 

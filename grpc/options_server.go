@@ -2,6 +2,7 @@ package grpc
 
 import (
 	"context"
+	"crypto/tls"
 	"io/fs"
 	"net/http"
 	"time"
@@ -165,6 +166,22 @@ func WithCertificates(certFile, keyFile string) Option {
 		cert := mustLoadCertificate(certFile, keyFile)
 		s.cert = &cert
 		shared.Telemetry().Logger.Debugf("WithCertificates: certificate loaded successfully")
+	}
+}
+
+// WithHTTP3Certificate gives the experimental HTTP/3 listener a certificate of
+// its own and leaves the gRPC and HTTP/1.1 ports as they are: plaintext
+// unless [WithCertificates] is given too, in which case HTTP/3 serves this
+// certificate and the TCP ports serve theirs.
+//
+// QUIC has no plaintext form, so this is how a server keeps cleartext TCP
+// listeners (a dashboard on http://, plaintext gRPC clients) and still serves
+// HTTP/3. The certificate is held in memory: load one with
+// [tls.LoadX509KeyPair], or make a self-signed one at startup for local use.
+func WithHTTP3Certificate(cert tls.Certificate) Option {
+	return func(s *HybridServer) {
+		shared.Telemetry().Logger.Debugf("WithHTTP3Certificate: HTTP/3 gets a certificate of its own")
+		s.http3Cert = &cert
 	}
 }
 

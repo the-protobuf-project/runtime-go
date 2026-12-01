@@ -50,9 +50,11 @@
 //
 // # TLS
 //
-// Pass [options.TLSOptions] via [options.Options.TLS] to load certificate/key
-// files. When TLS is configured, the gRPC and HTTP servers share the same
-// credentials. HTTP/3 is only started when TLS is present.
+// [WithCertificates] loads a certificate and key from files and makes the
+// gRPC, HTTP and HTTP/3 listeners all TLS, sharing those credentials.
+// [WithHTTP3Certificate] gives HTTP/3 a certificate of its own and leaves the
+// gRPC and HTTP ports as they are, plaintext unless WithCertificates is given
+// too.
 //
 // # OpenTelemetry
 //
@@ -114,9 +116,12 @@
 //
 // # HTTP/3 (QUIC) — experimental
 //
-// Set [options.Options.ExperimentalHttp3] to enable HTTP/3. Requires TLS. The
-// Alt-Svc header is injected into HTTP/1.1 responses so compliant clients can
-// upgrade. HTTP/3 is compiled into every build, whatever the tags below.
+// Set [options.Options.ExperimentalHttp3] to serve the HTTP handler over
+// HTTP/3 on UDP at the HTTP port + 1. QUIC needs a certificate:
+// [WithHTTP3Certificate] for HTTP/3 alone, or [WithCertificates] for every
+// port. When the HTTP port is TLS too, its responses carry an Alt-Svc header
+// naming the HTTP/3 port, so clients that speak HTTP/3 move to it. HTTP/3 is
+// compiled into every build, whatever the tags below.
 //
 // # Startup banner and the runtime_plainbanner build tag
 //
