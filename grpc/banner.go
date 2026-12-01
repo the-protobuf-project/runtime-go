@@ -2,8 +2,7 @@ package grpc
 
 import (
 	"fmt"
-	"net/url"
-	"os"
+	"io"
 	"strings"
 
 	"github.com/common-nighthawk/go-figure"
@@ -11,18 +10,21 @@ import (
 	"github.com/olekukonko/tablewriter"
 	"github.com/olekukonko/tablewriter/renderer"
 	"github.com/olekukonko/tablewriter/tw"
-	"github.com/the-protobuf-project/runtime-go/agents"
-	"github.com/the-protobuf-project/runtime-go/agents/a2a"
 	"github.com/the-protobuf-project/runtime-go/grpc/options"
-	"github.com/the-protobuf-project/runtime-go/grpc/shared"
 )
 
-// printStartupBanner prints the ASCII-art service name, a build info line,
-// and a color-coded startup summary table. Warnings follow the table so they
-// always appear below the visual summary.
-func (s *HybridServer) printStartupBanner(endpoints []agents.Endpoint) {
+// section color palette: each protocol layer gets its own tint.
+var (
+	colorGRPC = color.New(color.FgCyan, color.Bold).SprintFunc()
+	colorMCP  = color.New(color.FgYellow, color.Bold).SprintFunc()
+	colorA2A  = color.New(color.FgMagenta, color.Bold).SprintFunc()
+	colorHTTP = color.New(color.FgGreen, color.Bold).SprintFunc()
+)
+
+// renderBanner writes f as ASCII art, a build line and a summary table.
+func renderBanner(w io.Writer, f bannerFacts) {
 	magenta := color.New(color.FgMagenta, color.Bold).SprintFunc()
-	lines := figure.NewFigure(s.opts.ServiceName, "speed", true).Slicify()
+	lines := figure.NewFigure(f.Name, "speed", true).Slicify()
 	first, last := 0, len(lines)
 	for first < last && strings.TrimSpace(lines[first]) == "" {
 		first++
@@ -31,93 +33,24 @@ func (s *HybridServer) printStartupBanner(endpoints []agents.Endpoint) {
 		last--
 	}
 	for _, l := range lines[first:last] {
-		fmt.Println(magenta(l))
+		_, _ = fmt.Fprintln(w, magenta(l))
 	}
 
 	dim := color.New(color.Faint).SprintFunc()
 	sep := dim(" * ")
-	fmt.Printf("\n%s%s%s%s%s\n\n",
-		color.New(color.FgWhite, color.Bold).Sprintf("Version: %s", s.opts.Version),
+	_, _ = fmt.Fprintf(w, "\n%s%s%s%s%s\n\n",
+		color.New(color.FgWhite, color.Bold).Sprintf("Version: %s", f.Version),
 		sep,
-		fmt.Sprintf("Environment: %s", envColor(s.opts.Environment)),
+		fmt.Sprintf("Environment: %s", envColor(f.Environment)),
 		sep,
-		dim("Build: #"+buildHash()),
+		dim("Build: #"+f.Build),
 	)
 
-	var data [][]string
-
-	grpcAddr := fmt.Sprintf("%s:%d", s.opts.GRPC.Host, s.opts.GRPC.Port)
-	isReflection := s.opts.Environment == options.Debug || s.opts.Environment == options.Development
-
-	addRow := func(section, component, addr, detail string) {
-		col := sectionColor(section)
-		data = append(data, []string{col(section), component, addr, detail})
+	data := make([][]string, 0, len(f.Rows))
+	for _, r := range f.Rows {
+		data = append(data, []string{sectionColor(r.Section)(r.Section), r.Component, r.Address, r.Detail})
 	}
-
-	// gRPC user services
-	if s.grpcServer != nil {
-		for _, name := range grpcServiceNamesFromMap(s.grpcServer.GetServiceInfo()) {
-			addRow("gRPC", name, grpcAddr, tlsLabel(s.cert != nil))
-		}
-	}
-	if s.opts.EnableHealth {
-		addRow("gRPC", "Health Check", grpcAddr, "grpc.health.v1")
-	}
-	if isReflection {
-		addRow("gRPC", "Reflection", grpcAddr, "grpcurl-compatible")
-	}
-	addRow("gRPC", "OpenTelemetry", grpcAddr, "spans + metrics via the application's telemetry")
-
-	// Agent protocols — MCP and A2A, in the order the runtime brought them up.
-	counts := map[agents.Protocol]int{}
-	for _, ep := range endpoints {
-		counts[ep.Protocol]++
-
-		section, label := "MCP", "Server"
-		host, port := s.opts.MCP.Host, s.opts.MCP.Port
-		if ep.Protocol == agents.A2A {
-			section, label = "A2A", "Agent"
-			host, port = s.opts.A2A.Host, s.opts.A2A.Port
-		}
-
-		addr := fmt.Sprintf("%s:%d", host, port)
-		detail := ep.URL
-		if u, err := url.Parse(ep.URL); err == nil && u.Path != "" {
-			detail = u.Path
-		}
-		if ep.Protocol == agents.A2A && ep.Detail != "" {
-			// The card is what a client fetches first, so the summary says
-			// where it is rather than making someone guess the well-known path.
-			detail += "  card " + a2a.AgentCardPath
-		}
-		if ep.Protocol == agents.MCP && ep.Detail != "" {
-			detail = ep.Detail
-		}
-
-		addRow(section,
-			fmt.Sprintf("%s %d  (%s)", label, counts[ep.Protocol], ep.Transport),
-			addr,
-			detail,
-		)
-	}
-
-	// HTTP/1.1
-	if s.opts.EnableHTTP {
-		httpAddr := fmt.Sprintf("%s:%d", s.opts.HTTP.Host, s.opts.HTTP.Port)
-		scheme := "http"
-		if s.cert != nil {
-			scheme = "https"
-		}
-		addRow("HTTP/1.1", pluralise(len(s.httpServiceFuncs), "REST Route")+"  +  /health", httpAddr, scheme)
-	}
-
-	// HTTP/3
-	if s.opts.ExperimentalHttp3 {
-		h3Addr := fmt.Sprintf("%s:%d", s.opts.HTTP.Host, s.opts.HTTP.Port+1)
-		addRow("HTTP/3 ⚗", "REST Gateway (QUIC)", h3Addr, "TLS 1.3")
-	}
-
-	t := tablewriter.NewTable(os.Stdout,
+	t := tablewriter.NewTable(w,
 		tablewriter.WithRenderer(renderer.NewBlueprint(tw.Rendition{
 			Settings: tw.Settings{
 				Separators: tw.Separators{BetweenRows: tw.On},
@@ -136,15 +69,34 @@ func (s *HybridServer) printStartupBanner(endpoints []agents.Endpoint) {
 	t.Header([]string{"Section", "Component", "Address", "Detail"})
 	_ = t.Bulk(data)
 	_ = t.Render()
-	fmt.Println()
+	_, _ = fmt.Fprintln(w)
+}
 
-	if s.cert == nil {
-		shared.Telemetry().Logger.Warn("gRPC: running without TLS (plaintext)")
+// sectionColor returns the color function for a given section label.
+func sectionColor(section string) func(...interface{}) string {
+	switch {
+	case strings.HasPrefix(section, "gRPC"):
+		return colorGRPC
+	case strings.HasPrefix(section, "MCP"):
+		return colorMCP
+	case strings.HasPrefix(section, "A2A"):
+		return colorA2A
+	default:
+		return colorHTTP
 	}
-	if s.opts.EnableHealth {
-		shared.Telemetry().Logger.Debug("Health check service enabled")
-	}
-	if isReflection {
-		shared.Telemetry().Logger.Debug("Reflection service enabled (dev/debug only)")
+}
+
+// envColor returns a colored environment label.
+func envColor(env options.ServerEnvironment) string {
+	label := strings.ToUpper(string(env))
+	switch env {
+	case options.Production:
+		return color.New(color.FgRed, color.Bold).Sprint(label)
+	case options.Staging:
+		return color.New(color.FgYellow, color.Bold).Sprint(label)
+	case options.Debug, options.Development:
+		return color.New(color.FgGreen, color.Bold).Sprint(label)
+	default:
+		return color.New(color.FgWhite).Sprint(label)
 	}
 }
