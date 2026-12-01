@@ -55,6 +55,15 @@
 // streams provider. One id runs from end to end: the outbox row's id is the
 // CloudEvent id, the broker message id and the webhook-id header.
 //
+// # Watching changes in process
+//
+// A [Watch] is the other way to hear changes: pushed, in process, and with
+// no store. It is a database/repox ChangeObserver registered on the
+// connection, which fans the name of every matching record a write commits
+// out to bounded per-subscriber queues -- the business logic of a
+// server-streaming Watch RPC. It hears only this process's writes; see
+// [Watch] for that limit, the snapshot-then-changes order and overflow.
+//
 // # Example
 //
 //	feed := events.NewFeed(events.FeedSpec[*pb.Order]{
