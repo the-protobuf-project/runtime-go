@@ -69,9 +69,27 @@ func testBroker(t *testing.T, b broker) (string, *mochi.Server) {
 		t.Fatalf("AddListener: %v", err)
 	}
 	go func() { _ = srv.Serve() }()
-	t.Cleanup(func() { _ = srv.Close() })
+	t.Cleanup(func() { closeBroker(t, srv) })
 
 	return ln.Address(), srv
+}
+
+// closeBroker closes srv, giving up after a few seconds. Mochi's Close can
+// deadlock when a client disconnecting at that moment deletes itself: its
+// GetByListener takes the clients read lock twice, and the delete's write
+// lock queued between the two blocks both for good. A stuck close leaks one
+// goroutine, which beats hanging the whole package until the test timeout.
+func closeBroker(t *testing.T, srv *mochi.Server) {
+	done := make(chan struct{})
+	go func() {
+		_ = srv.Close()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Log("the test broker did not close in time; leaving it")
+	}
 }
 
 func testStreams(t *testing.T, opts ...streamsmqtt.Option) streams.Streams {
