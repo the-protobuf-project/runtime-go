@@ -313,11 +313,10 @@ func (p *pipeline) ConnectionLost(dp *packets.Disconnect) error {
 // next connection, and its acknowledgement settles it then, or ctx ends.
 func (p *pipeline) sendAll(ctx context.Context, cm *autopaho.ConnectionManager, pkts []*packets.Publish) []error {
 	errs := make([]error, len(pkts))
-	acks := make([]chan packets.ControlPacket, len(pkts))
+	acks := make([]<-chan packets.ControlPacket, len(pkts))
 	for i, pkt := range pkts {
-		ack := make(chan packets.ControlPacket, 1)
 		for {
-			err := p.AddToSession(ctx, pkt, ack)
+			ack, err := p.AddToSession(ctx, pkt)
 			if err == nil {
 				acks[i] = ack
 				break
