@@ -482,7 +482,14 @@ func TestARetainedMessageReachesALaterSubscriberAndCanBeCleared(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Publish: %v", err)
 	}
-	if got := recv(t, late, 10*time.Second); got.ID != after {
+	// The test broker acknowledges a publish before fanning it out, so late,
+	// subscribed in between, can be handed sent twice: retained, then live.
+	// At least once allows that; anything else before after does not.
+	got = recv(t, late, 10*time.Second)
+	for got.ID == sent {
+		got = recv(t, late, 10*time.Second)
+	}
+	if got.ID != after {
 		t.Errorf("delivered %q after the clear, want %q: the clear was not skipped", got.ID, after)
 	}
 	later, err := m.Subscribe(t.Context(), subject)
