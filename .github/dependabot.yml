@@ -27,9 +27,6 @@ updates:
       github-actions-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      actions:
-        patterns:
-          - "*"
 
   - package-ecosystem: gomod
     directory: /agents
@@ -43,9 +40,6 @@ updates:
       gomod-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      agents:
-        patterns:
-          - "*"
 
   - package-ecosystem: gomod
     directory: /blockchain
@@ -59,9 +53,6 @@ updates:
       gomod-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      blockchain:
-        patterns:
-          - "*"
 
   - package-ecosystem: gomod
     directory: /buffers
@@ -75,9 +66,6 @@ updates:
       gomod-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      buffers:
-        patterns:
-          - "*"
 
   - package-ecosystem: gomod
     directory: /cache
@@ -91,9 +79,6 @@ updates:
       gomod-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      cache:
-        patterns:
-          - "*"
 
   - package-ecosystem: gomod
     directory: /database
@@ -107,9 +92,6 @@ updates:
       gomod-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      database:
-        patterns:
-          - "*"
 
   - package-ecosystem: gomod
     directory: /database/examples
@@ -123,9 +105,6 @@ updates:
       gomod-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      database-examples:
-        patterns:
-          - "*"
 
   - package-ecosystem: gomod
     directory: /grpc
@@ -139,9 +118,6 @@ updates:
       gomod-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      grpc:
-        patterns:
-          - "*"
 
   - package-ecosystem: gomod
     directory: /interfaces
@@ -155,9 +131,6 @@ updates:
       gomod-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      interfaces:
-        patterns:
-          - "*"
 
   - package-ecosystem: gomod
     directory: /network
@@ -171,9 +144,6 @@ updates:
       gomod-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      network:
-        patterns:
-          - "*"
 
   - package-ecosystem: gomod
     directory: /observability
@@ -187,9 +157,6 @@ updates:
       gomod-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      observability:
-        patterns:
-          - "*"
 
   - package-ecosystem: gomod
     directory: /rfc
@@ -203,9 +170,6 @@ updates:
       gomod-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      rfc:
-        patterns:
-          - "*"
 
   - package-ecosystem: gomod
     directory: /streams
@@ -223,9 +187,6 @@ updates:
       gomod-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      streams:
-        patterns:
-          - "*"
 
   - package-ecosystem: gomod
     directory: /streams/examples
@@ -239,9 +200,6 @@ updates:
       gomod-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      streams-examples:
-        patterns:
-          - "*"
 
   - package-ecosystem: gomod
     directory: /telemetry
@@ -255,9 +213,6 @@ updates:
       gomod-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      telemetry:
-        patterns:
-          - "*"
 
   - package-ecosystem: gomod
     directory: /ulid
@@ -271,6 +226,3 @@ updates:
       gomod-minor-and-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
-      ulid:
-        patterns:
-          - "*"
