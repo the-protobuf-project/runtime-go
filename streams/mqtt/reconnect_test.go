@@ -110,7 +110,7 @@ func TestConsumerLosesNothingAcrossADroppedConnection(t *testing.T) {
 	drop(t, srv, "billing-")
 
 	// The consumer has noticed the drop and is being kept away.
-	signalled(t, g.refused, 10*time.Second, "the consumer never tried to reconnect after its connection dropped")
+	waitFor(t, g.refused, 10*time.Second, "the consumer never tried to reconnect after its connection dropped")
 
 	id, err := m.Publish(ctx, subject, event{User: "while-down"})
 	if err != nil {
@@ -118,7 +118,7 @@ func TestConsumerLosesNothingAcrossADroppedConnection(t *testing.T) {
 	}
 	// mochi acknowledges a publish before it routes it, so Publish returning
 	// does not yet mean the session holds the message.
-	signalled(t, g.routed, 10*time.Second, "the broker never routed the message")
+	waitFor(t, g.routed, 10*time.Second, "the broker never routed the message")
 
 	g.open()
 
@@ -185,7 +185,7 @@ func notify(ch chan struct{}) {
 	}
 }
 
-func signalled(t *testing.T, ch <-chan struct{}, within time.Duration, failure string) {
+func waitFor(t *testing.T, ch <-chan struct{}, within time.Duration, failure string) {
 	t.Helper()
 
 	select {
