@@ -20,6 +20,7 @@ import (
 	mochi "github.com/mochi-mqtt/server/v2"
 	"github.com/mochi-mqtt/server/v2/hooks/auth"
 	"github.com/mochi-mqtt/server/v2/listeners"
+	"github.com/mochi-mqtt/server/v2/packets"
 	"github.com/the-protobuf-project/runtime-go/streams"
 	"github.com/the-protobuf-project/runtime-go/streams/core"
 	"github.com/the-protobuf-project/runtime-go/streams/opcua/pubsub"
@@ -43,8 +44,46 @@ func testBroker(t *testing.T) string {
 		t.Fatalf("AddListener: %v", err)
 	}
 	go func() { _ = srv.Serve() }()
-	t.Cleanup(func() { _ = srv.Close() })
+	t.Cleanup(func() { closeBroker(t, srv) })
 	return ln.Address()
+}
+
+// closeBroker shuts srv down without the path in mochi v2.7.9 that can
+// deadlock. srv.Close closes each listener with closeListenerClients, whose
+// Clients.GetByListener takes the clients read lock and then takes it again
+// in Clients.Len (mochi-mqtt/server#488). A provider that has just closed is
+// still being torn down on the broker's side, and its Clients.Delete queues
+// for the write lock; if that lands between the two read locks, the second
+// one waits behind the writer, the writer waits for the first one, and
+// nothing moves again. That is the hang CI hit at the end of a test.
+//
+// So the listeners are closed here first, with a closer that lists the
+// clients under one read lock (Clients.GetAll) and disconnects them. A
+// listener runs its closer only the first time it is closed, so the
+// srv.Close that follows finds them closed and never calls GetByListener.
+// CloseAll returns once every client goroutine has ended. If shutting down
+// still takes longer than within, the test fails and says so rather than
+// holding the package until the test binary's timeout.
+func closeBroker(t *testing.T, srv *mochi.Server) {
+	ctx, cancel := context.WithTimeout(context.Background(), within)
+	defer cancel()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		srv.Listeners.CloseAll(func(listener string) {
+			for _, cl := range srv.Clients.GetAll() {
+				if cl.Net.Listener == listener && !cl.Closed() {
+					_ = srv.DisconnectClient(cl, packets.ErrServerShuttingDown)
+				}
+			}
+		})
+		_ = srv.Close()
+	}()
+	select {
+	case <-done:
+	case <-ctx.Done():
+		t.Errorf("the test broker did not shut down within %v", within)
+	}
 }
 
 // connectTo is a provider publishing as id on the broker at addr.
