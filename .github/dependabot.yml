@@ -9,9 +9,10 @@ version: 2
 # getting nothing.
 #
 # Updates are grouped so one run produces one pull request per module rather
-# than one per dependency. With auto-merge enabled (see
-# .github/workflows/dependabot-auto-merge.yml) that is the difference between
-# a handful of merges a week and several dozen.
+# than one per dependency.
+#
+# Dependabot PRs are not auto-merged: walle (the tpp-walle GitHub App) routes
+# them to Infra & Devops, and a person merges once CI is green.
 
 updates:
   - package-ecosystem: github-actions
@@ -23,6 +24,9 @@ updates:
     labels:
       - dependencies
     groups:
+      github-actions-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       actions:
         patterns:
           - "*"
@@ -36,6 +40,9 @@ updates:
     labels:
       - dependencies
     groups:
+      gomod-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       agents:
         patterns:
           - "*"
@@ -49,6 +56,9 @@ updates:
     labels:
       - dependencies
     groups:
+      gomod-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       blockchain:
         patterns:
           - "*"
@@ -62,6 +72,9 @@ updates:
     labels:
       - dependencies
     groups:
+      gomod-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       buffers:
         patterns:
           - "*"
@@ -75,6 +88,9 @@ updates:
     labels:
       - dependencies
     groups:
+      gomod-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       cache:
         patterns:
           - "*"
@@ -88,6 +104,9 @@ updates:
     labels:
       - dependencies
     groups:
+      gomod-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       database:
         patterns:
           - "*"
@@ -101,6 +120,9 @@ updates:
     labels:
       - dependencies
     groups:
+      gomod-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       database-examples:
         patterns:
           - "*"
@@ -114,6 +136,9 @@ updates:
     labels:
       - dependencies
     groups:
+      gomod-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       grpc:
         patterns:
           - "*"
@@ -127,6 +152,9 @@ updates:
     labels:
       - dependencies
     groups:
+      gomod-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       interfaces:
         patterns:
           - "*"
@@ -140,6 +168,9 @@ updates:
     labels:
       - dependencies
     groups:
+      gomod-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       network:
         patterns:
           - "*"
@@ -153,6 +184,9 @@ updates:
     labels:
       - dependencies
     groups:
+      gomod-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       observability:
         patterns:
           - "*"
@@ -166,6 +200,9 @@ updates:
     labels:
       - dependencies
     groups:
+      gomod-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       rfc:
         patterns:
           - "*"
@@ -183,6 +220,9 @@ updates:
     labels:
       - dependencies
     groups:
+      gomod-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       streams:
         patterns:
           - "*"
@@ -196,6 +236,9 @@ updates:
     labels:
       - dependencies
     groups:
+      gomod-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       streams-examples:
         patterns:
           - "*"
@@ -209,6 +252,9 @@ updates:
     labels:
       - dependencies
     groups:
+      gomod-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       telemetry:
         patterns:
           - "*"
@@ -222,6 +268,9 @@ updates:
     labels:
       - dependencies
     groups:
+      gomod-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
       ulid:
         patterns:
           - "*"
