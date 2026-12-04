@@ -1,0 +1,59 @@
+name: Release Please
+
+# Opens and updates one release PR from the Conventional Commits on main.
+# Merging that PR tags each released package and creates its GitHub release.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release PR and tags
+    runs-on: ubuntu-latest
+    outputs:
+      releases_created: ${{ steps.release.outputs.releases_created }}
+      tags: ${{ steps.released.outputs.tags }}
+    steps:
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      # A tag created with GITHUB_TOKEN does not start the tag-triggered
+      # workflows, so the release work they do is called from here instead.
+      # paths_released lists the package paths released by this run; each
+      # one's tag is the <path>--tag_name output ("tag_name" for the root).
+      - name: Collect released tags
+        id: released
+        if: steps.release.outputs.releases_created == 'true'
+        env:
+          OUTPUTS: ${{ toJSON(steps.release.outputs) }}
+        run: |
+          tags=$(jq -c '. as $o | .paths_released | fromjson
+            | map(if . == "." then $o.tag_name else $o[. + "--tag_name"] end)' <<<"$OUTPUTS")
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+
+  release:
+    name: Release ${{ matrix.tag }}
+    needs: release-please
+    if: needs.release-please.outputs.releases_created == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ${{ fromJSON(needs.release-please.outputs.tags) }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ matrix.tag }}
