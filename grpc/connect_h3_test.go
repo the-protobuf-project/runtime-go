@@ -75,8 +75,7 @@ func selfSigned(t *testing.T) (certFile, keyFile string, roots *x509.CertPool) {
 // not wait for the client.
 func TestConnectStream_HTTP3(t *testing.T) {
 	certFile, keyFile, roots := selfSigned(t)
-	opts := mcpOpts(t)
-	opts.EnableMCP, opts.EnableHTTP, opts.ExperimentalHttp3 = false, true, true
+	opts := h3Opts(t)
 	startHybrid(t, NewHybridServer(opts, WithConnect(), WithCertificates(certFile, keyFile),
 		WithGRPCServers(func(s *grpc.Server) { grpc_testing.RegisterTestServiceServer(s, streamingService{}) })))
 

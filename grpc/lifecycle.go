@@ -28,11 +28,6 @@ func (s *HybridServer) Start() error {
 		return err
 	}
 
-	if s.opts.ExperimentalHttp3 {
-		shared.Telemetry().Logger.Debugf("Start: starting experimental HTTP/3 server")
-		s.startHTTP3ExperimentalServer()
-	}
-
 	if s.opts.EnableHTTP {
 		shared.Telemetry().Logger.Debugf("Start: starting HTTP/1.1 gateway")
 		if err := s.startHTTPGateway(); err != nil {
@@ -40,6 +35,17 @@ func (s *HybridServer) Start() error {
 		}
 	} else {
 		shared.Telemetry().Logger.Debugf("Start: HTTP/1.1 gateway disabled (EnableHTTP=false)")
+	}
+
+	// HTTP/3 serves the same gateway mux, so it starts only once
+	// startHTTPGateway has finished registering handlers on it: a request
+	// that arrived in between raced the mux's map writes (seen under -race
+	// in TestHTTP3Certificate_KeepsTCPPlaintext).
+	if s.opts.ExperimentalHttp3 {
+		shared.Telemetry().Logger.Debugf("Start: starting experimental HTTP/3 server")
+		if err := s.startHTTP3ExperimentalServer(); err != nil {
+			return err
+		}
 	}
 
 	s.printStartupBanner(s.agentEndpoints())
@@ -131,6 +137,10 @@ func (s *HybridServer) drainHTTP(ctx context.Context) []error {
 			if err := srv.Shutdown(ctx); err != nil {
 				_ = srv.Close()
 				fail(fmt.Errorf("failed to shutdown HTTP/3 server: %w", err))
+			}
+			// Serve was handed this socket, so the server does not own it.
+			if conn := s.http3Conn; conn != nil {
+				_ = conn.Close()
 			}
 		})
 	}

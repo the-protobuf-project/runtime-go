@@ -1,9 +1,11 @@
 package grpc
 
 import (
+	"context"
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 
 	"github.com/quic-go/quic-go/http3"
@@ -26,8 +28,10 @@ func (s *HybridServer) http3Certificate() *tls.Certificate {
 // This server listens on all network interfaces on the configured HTTP port + 1.
 // A valid TLS certificate must be provided ([WithHTTP3Certificate] or
 // [WithCertificates]), as HTTP/3 requires TLS 1.3.
-// The server is launched in a separate goroutine.
-func (s *HybridServer) startHTTP3ExperimentalServer() {
+// The UDP socket is bound before this returns, so a client can reach the
+// server as soon as Start does and a taken port fails Start; serving runs in
+// a separate goroutine.
+func (s *HybridServer) startHTTP3ExperimentalServer() error {
 	addr := fmt.Sprintf(":%d", s.opts.HTTP.Port+1)
 	shared.Telemetry().Logger.Debugf("HTTP/3: initializing experimental QUIC server on %s", addr)
 
@@ -51,12 +55,20 @@ func (s *HybridServer) startHTTP3ExperimentalServer() {
 
 	shared.Telemetry().Logger.Debugf("HTTP/3: ensuring dashboard gateway on shared mux")
 
-	go func() {
-		shared.Telemetry().Logger.Warnf("Starting experimental HTTP/3 server on %s", addr)
-		if err := s.http3Server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+	var lc net.ListenConfig
+	conn, err := lc.ListenPacket(context.Background(), "udp", addr)
+	if err != nil {
+		return fmt.Errorf("failed to listen on HTTP/3 address: %w", err)
+	}
+	s.http3Conn = conn
+
+	shared.Telemetry().Logger.Warnf("Starting experimental HTTP/3 server on %s", addr)
+	go func(srv *http3.Server) {
+		if err := srv.Serve(conn); err != nil && !errors.Is(err, http.ErrServerClosed) && !errors.Is(err, net.ErrClosed) {
 			_ = shared.Telemetry().Logger.Errorf("HTTP/3 server failed: %v", err)
 		}
-	}()
+	}(s.http3Server)
+	return nil
 }
 
 // withAltSvc advertises the HTTP/3 listener on the HTTP port's responses
