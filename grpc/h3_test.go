@@ -1,15 +1,40 @@
 package grpc
 
 import (
+	"context"
 	"crypto/tls"
 	"crypto/x509"
 	"fmt"
+	"net"
 	"net/http"
 	"testing"
 	"time"
 
 	"github.com/quic-go/quic-go/http3"
+	"github.com/the-protobuf-project/runtime-go/grpc/options"
 )
+
+// h3Opts is mcpOpts with HTTP and HTTP/3 on and MCP off. HTTP/3 listens on
+// UDP at the HTTP port + 1, which freePorts does not reserve, so the HTTP port
+// is picked again until that UDP port is free as well.
+func h3Opts(t *testing.T) options.Options {
+	t.Helper()
+	for range 50 {
+		opts := mcpOpts(t)
+		opts.EnableMCP, opts.EnableHTTP, opts.ExperimentalHttp3 = false, true, true
+		var lc net.ListenConfig
+		udp, err := lc.ListenPacket(context.Background(), "udp", fmt.Sprintf(":%d", opts.HTTP.Port+1))
+		if err != nil {
+			continue
+		}
+		if err := udp.Close(); err != nil {
+			t.Fatal(err)
+		}
+		return opts
+	}
+	t.Fatal("no HTTP port whose next UDP port is free")
+	return options.Options{}
+}
 
 // answer is what a GET returned, its body already closed.
 type answer struct {
@@ -49,8 +74,7 @@ func TestHTTP3Certificate_KeepsTCPPlaintext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	opts := mcpOpts(t)
-	opts.EnableMCP, opts.EnableHTTP, opts.ExperimentalHttp3 = false, true, true
+	opts := h3Opts(t)
 	startHybrid(t, NewHybridServer(opts, WithHTTP3Certificate(cert)))
 
 	plain := fetch(t, &http.Client{Timeout: 5 * time.Second}, fmt.Sprintf("http://127.0.0.1:%d/health", opts.HTTP.Port))
@@ -67,8 +91,7 @@ func TestHTTP3Certificate_KeepsTCPPlaintext(t *testing.T) {
 // With the HTTP port on TLS too, its responses name the HTTP/3 port.
 func TestHTTP3_AltSvcOnTLSPort(t *testing.T) {
 	certFile, keyFile, roots := selfSigned(t)
-	opts := mcpOpts(t)
-	opts.EnableMCP, opts.EnableHTTP, opts.ExperimentalHttp3 = false, true, true
+	opts := h3Opts(t)
 	startHybrid(t, NewHybridServer(opts, WithCertificates(certFile, keyFile)))
 
 	client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{
@@ -83,8 +106,7 @@ func TestHTTP3_AltSvcOnTLSPort(t *testing.T) {
 
 // HTTP/3 without any certificate does not start.
 func TestHTTP3_NeedsACertificate(t *testing.T) {
-	opts := mcpOpts(t)
-	opts.EnableMCP, opts.EnableHTTP, opts.ExperimentalHttp3 = false, true, true
+	opts := h3Opts(t)
 	if err := NewHybridServer(opts).Start(); err == nil {
 		t.Fatal("Start with HTTP/3 and no certificate succeeded")
 	}

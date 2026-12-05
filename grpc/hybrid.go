@@ -48,6 +48,7 @@ type HybridServer struct {
 	connectBridge    *connectBridge                 // the Connect surface, built when gRPC starts
 	cors             *CORSPolicy                    // cross-origin policy for the HTTP listeners (nil = none; WithCORS)
 	http3Server      *http3.Server                  // experimental HTTP/3 server
+	http3Conn        net.PacketConn                 // its UDP socket, bound in Start and closed in Stop
 	agentRuntime     *agents.Runtime                // the one runtime serving MCP and A2A (nil when neither is on)
 	agentCancel      context.CancelFunc             // stops the agent protocols' goroutines
 	grpcServiceFuncs []GRPCServiceFunc              // registered gRPC service functions
