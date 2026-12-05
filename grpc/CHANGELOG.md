@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/the-protobuf-project/runtime-go/compare/grpc/v0.1.0...grpc/v0.1.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **grpc:** start HTTP/3 after the gateway mux is built, and bind its UDP socket in Start ([#145](https://github.com/the-protobuf-project/runtime-go/issues/145)) ([ccde4e8](https://github.com/the-protobuf-project/runtime-go/commit/ccde4e87cca2f980dde68fb4b4ea7bee78cfe58e))
+
 ## 0.1.0 (2026-12-05)
 
 
