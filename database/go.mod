@@ -4,7 +4,7 @@ go 1.26.4
 
 require (
 	github.com/arangodb/go-driver/v2 v2.4.2
-	github.com/cloudflare/cloudflare-go/v7 v7.15.0
+	github.com/cloudflare/cloudflare-go/v7 v7.16.0
 	github.com/glebarez/sqlite v1.11.0
 	github.com/google/uuid v1.6.0
 	github.com/oh-tarnished/opensearch-go-sdk v0.1.1
