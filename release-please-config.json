@@ -50,6 +50,9 @@
     "telemetry": {
       "component": "telemetry"
     },
+    "transcode": {
+      "component": "transcode"
+    },
     "ulid": {
       "component": "ulid"
     }

@@ -17,5 +17,6 @@ use (
 	./streams
 	./streams/examples
 	./telemetry
+	./transcode
 	./ulid
 )
