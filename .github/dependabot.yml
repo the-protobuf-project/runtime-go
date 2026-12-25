@@ -215,6 +215,19 @@ updates:
         update-types: ["minor", "patch"]
 
   - package-ecosystem: gomod
+    directory: /transcode
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps/transcode)"
+    labels:
+      - dependencies
+    groups:
+      gomod-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: gomod
     directory: /ulid
     schedule:
       interval: weekly

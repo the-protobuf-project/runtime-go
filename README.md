@@ -85,6 +85,7 @@ comes with them. The summaries are the packages' own docs, collected by
 | [`rfc`](rfc) | Converts between the wire formats the IETF specified for contacts and calendars and the protobuf schemas that model them. |
 | [`streams`](streams) | Defines the backend-agnostic contract for runtime-go's messaging layer. |
 | [`telemetry`](telemetry) | Defines the backend-agnostic contracts generated and hand-written code instruments against. |
+| [`transcode`](transcode) | Fronts a gRPC service with an AIP-native HTTP/JSON surface. |
 | [`ulid`](ulid) | Generates sortable, collision-resistant identifiers for runtime-go modules. |
 
 ## Package index
@@ -539,6 +540,28 @@ runtime.ingestion.queue.depth {record}     admitted records not yet written
 | --- | --- |
 | [`telemetry`](telemetry) | Defines the backend-agnostic contracts generated and hand-written code instruments against: Meter for metrics, Logger for logs, Tracer for spans, Profiler for attributing continuous-profile samples, and Baggage for the W3C baggage that travels with a trace. |
 | [`telemetry/recorder`](telemetry/recorder) | Records what code reports through the telemetry contracts, for its tests to check: one Recorder is a telemetry.Meter, a telemetry.Tracer and a telemetry.Logger, and keeps every measurement, span and log record in memory. |
+
+</details>
+
+<details>
+<summary><b>transcode</b> (8 packages)</summary>
+
+**Install**
+
+```sh
+go get github.com/the-protobuf-project/runtime-go/transcode
+```
+
+| Package | What it does |
+| --- | --- |
+| [`transcode`](transcode) | Fronts a gRPC service with an AIP-native HTTP/JSON surface. |
+| [`transcode/apierr`](transcode/apierr) | The AIP-193 error model. |
+| [`transcode/codec`](transcode/codec) | Holds the codec table and content negotiation. |
+| [`transcode/middleware`](transcode/middleware) | Everything that runs around a call. |
+| [`transcode/middleware/builtin`](transcode/middleware/builtin) | Holds the interceptors that ship with the transcoder. |
+| [`transcode/route`](transcode/route) | Executes a compiled route table. |
+| [`transcode/stream`](transcode/stream) | Implements server streaming, and the rule that makes it honest. |
+| [`transcode/ws`](transcode/ws) | The server side of RFC 6455, written by hand: the handshake, a frame reader that unmasks, reassembles and validates, a bounded writer, and the closing handshake. |
 
 </details>
 

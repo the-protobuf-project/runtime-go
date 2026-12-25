@@ -13,5 +13,6 @@
   "rfc": "0.1.0",
   "streams": "0.1.0",
   "telemetry": "0.1.0",
+  "transcode": "0.1.0",
   "ulid": "0.1.0"
 }
