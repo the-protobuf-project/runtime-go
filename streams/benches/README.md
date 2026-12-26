@@ -25,14 +25,9 @@
 
 ### One run
 
-```mermaid
-flowchart LR
-    G["generator<br/>paced at the target,<br/>or unpaced"] --> P["publishers<br/>256 single (512 MQTT, Kafka)<br/>32 batch of 500"]
-    P -->|"publish over 10 subjects"| B[("broker")]
-    B --> C["consumers<br/>Subscribe, Consume,<br/>or Subscribe with a group"]
-    C --> D["decode protobuf,<br/>mark sequence in a bitmap"]
-    D --> R["result<br/>delivered rate, p50, p99,<br/>lost, duplicates, undecodable"]
-```
+<p align="center">
+  <img src="../docs/assets/bench-run.svg" alt="One run: a generator paces the publishers, the consumers mark every sequence they decode, and the result counts what is missing." width="900">
+</p>
 
 ### Scenarios
 
@@ -53,34 +48,15 @@ flowchart LR
 
 ### Network path
 
-```mermaid
-flowchart LR
-    subgraph Mac["macOS host"]
-        H["throughput harness"]
-    end
-    subgraph VM["Docker Desktop VM"]
-        F["port forward<br/>127.0.0.1 only"] --> K[("broker container")]
-        T["broker's own tool<br/>via host.docker.internal"] --> F
-    end
-    H --> F
-```
+<p align="center">
+  <img src="../docs/assets/bench-network.svg" alt="The harness and the broker's own tool reach the broker container through the same port forward." width="781">
+</p>
 
 ### Judging a run
 
-```mermaid
-stateDiagram-v2
-    [*] --> Publishing
-    Publishing --> Draining: every message published
-    Publishing --> Failed: publish error
-    Draining --> Complete: every sequence seen
-    Draining --> TimedOut: timeout
-    Complete --> Held: nothing lost or undecodable,<br/>delivered at least 95% of the target
-    Complete --> Missed: below 95% of the target
-    TimedOut --> Missed
-    Failed --> Missed
-    Held --> [*]
-    Missed --> [*]
-```
+<p align="center">
+  <img src="../docs/assets/bench-judging.svg" alt="A run holds when it completes, loses nothing, and delivers at least 95% of its target; anything else is missed." width="900">
+</p>
 
 ## Targets held
 
@@ -180,57 +156,39 @@ stateDiagram-v2
 
 ### Unpaced fanout, plaintext, msg/s
 
-```mermaid
-xychart-beta horizontal
-    x-axis ["ZeroMQ", "NATS core", "NATS JetStream", "Redis pub/sub", "Redis Streams", "Kafka", "RabbitMQ", "MQTT", "OPC UA client/server", "OPC UA PubSub"]
-    y-axis "msg/s" 0 --> 705596
-    bar [641451, 395263, 83894, 113792, 148146, 165681, 74993, 89586, 14723, 63347]
-```
+<p align="center">
+  <img src="../docs/assets/bench-fanout-plaintext.svg" alt="Unpaced fanout, plaintext, msg/s: the rate of each transport. ZeroMQ is fastest." width="840">
+</p>
 
 ### Unpaced batch, plaintext, msg/s
 
-```mermaid
-xychart-beta horizontal
-    x-axis ["ZeroMQ", "NATS core", "NATS JetStream", "Redis pub/sub", "Redis Streams", "Kafka", "RabbitMQ", "MQTT", "OPC UA client/server", "OPC UA PubSub"]
-    y-axis "msg/s" 0 --> 1647209
-    bar [648389, 1206698, 130254, 732590, 544402, 1497463, 99037, 110819, 14672, 424234]
-```
+<p align="center">
+  <img src="../docs/assets/bench-batch-plaintext.svg" alt="Unpaced batch, plaintext, msg/s: the rate of each transport. Kafka is fastest." width="840">
+</p>
 
 ### Unpaced durable, plaintext, msg/s
 
-```mermaid
-xychart-beta horizontal
-    x-axis ["NATS JetStream", "Redis Streams", "Kafka", "RabbitMQ", "MQTT"]
-    y-axis "msg/s" 0 --> 155165
-    bar [59966, 123310, 141059, 54130, 86087]
-```
+<p align="center">
+  <img src="../docs/assets/bench-durable-plaintext.svg" alt="Unpaced durable, plaintext, msg/s: the rate of each transport. Kafka is fastest." width="840">
+</p>
 
 ### Unpaced fanout, tls, production durability, msg/s
 
-```mermaid
-xychart-beta horizontal
-    x-axis ["NATS core", "NATS JetStream", "Redis pub/sub", "Redis Streams", "Kafka", "RabbitMQ", "MQTT", "OPC UA client/server", "OPC UA PubSub"]
-    y-axis "msg/s" 0 --> 275981
-    bar [250892, 81644, 122319, 122890, 174468, 69195, 69063, 13241, 38601]
-```
+<p align="center">
+  <img src="../docs/assets/bench-fanout-tls.svg" alt="Unpaced fanout, tls, production durability, msg/s: the rate of each transport. NATS core is fastest." width="840">
+</p>
 
 ### Unpaced batch, tls, production durability, msg/s
 
-```mermaid
-xychart-beta horizontal
-    x-axis ["NATS core", "NATS JetStream", "Redis pub/sub", "Redis Streams", "Kafka", "RabbitMQ", "MQTT", "OPC UA client/server", "OPC UA PubSub"]
-    y-axis "msg/s" 0 --> 1634698
-    bar [1045607, 128522, 701911, 385114, 1486089, 92014, 121187, 13380, 393978]
-```
+<p align="center">
+  <img src="../docs/assets/bench-batch-tls.svg" alt="Unpaced batch, tls, production durability, msg/s: the rate of each transport. Kafka is fastest." width="840">
+</p>
 
 ### Unpaced durable, tls, production durability, msg/s
 
-```mermaid
-xychart-beta horizontal
-    x-axis ["NATS JetStream", "Redis Streams", "Kafka", "RabbitMQ", "MQTT"]
-    y-axis "msg/s" 0 --> 140084
-    bar [79285, 89785, 127349, 36818, 66541]
-```
+<p align="center">
+  <img src="../docs/assets/bench-durable-tls.svg" alt="Unpaced durable, tls, production durability, msg/s: the rate of each transport. Kafka is fastest." width="840">
+</p>
 
 ## Go against Rust
 
@@ -564,39 +522,27 @@ Go: label `go-official,go-official-mqttfix,go-official-fix2,go-official-fix3`. R
 
 ### Go / Rust, unpaced fanout, plaintext
 
-```mermaid
-xychart-beta horizontal
-    x-axis ["ZeroMQ", "NATS core", "NATS JetStream", "Redis pub/sub", "Redis Streams", "Kafka", "RabbitMQ", "MQTT", "OPC UA client/server", "OPC UA PubSub"]
-    y-axis "Go / Rust" 0 --> 2.62
-    bar [1.01, 0.88, 0.86, 0.65, 0.70, 2.38, 0.77, 0.93, 0.98, 0.90]
-```
+<p align="center">
+  <img src="../docs/assets/bench-ratio-fanout-plaintext.svg" alt="Go / Rust, unpaced fanout, plaintext: how many times the rate of Rust that Go reaches, for each transport." width="840">
+</p>
 
 ### Go / Rust, unpaced batch, plaintext
 
-```mermaid
-xychart-beta horizontal
-    x-axis ["ZeroMQ", "NATS core", "NATS JetStream", "Redis pub/sub", "Redis Streams", "Kafka", "RabbitMQ", "MQTT", "OPC UA client/server", "OPC UA PubSub"]
-    y-axis "Go / Rust" 0 --> 10.23
-    bar [9.30, 0.91, 1.05, 0.87, 0.90, 1.34, 0.58, 0.50, 0.95, 0.71]
-```
+<p align="center">
+  <img src="../docs/assets/bench-ratio-batch-plaintext.svg" alt="Go / Rust, unpaced batch, plaintext: how many times the rate of Rust that Go reaches, for each transport." width="840">
+</p>
 
 ### Go / Rust, unpaced fanout, tls, production durability
 
-```mermaid
-xychart-beta horizontal
-    x-axis ["NATS core", "NATS JetStream", "Redis pub/sub", "Redis Streams", "Kafka", "RabbitMQ", "MQTT", "OPC UA client/server", "OPC UA PubSub"]
-    y-axis "Go / Rust" 0 --> 3.61
-    bar [0.62, 0.89, 1.62, 0.69, 3.28, 0.74, 0.94, 0.97, 0.47]
-```
+<p align="center">
+  <img src="../docs/assets/bench-ratio-fanout-tls.svg" alt="Go / Rust, unpaced fanout, tls, production durability: how many times the rate of Rust that Go reaches, for each transport." width="840">
+</p>
 
 ### Go / Rust, unpaced batch, tls, production durability
 
-```mermaid
-xychart-beta horizontal
-    x-axis ["NATS core", "NATS JetStream", "Redis pub/sub", "Redis Streams", "Kafka", "RabbitMQ", "MQTT", "OPC UA client/server", "OPC UA PubSub"]
-    y-axis "Go / Rust" 0 --> 2.79
-    bar [0.71, 1.03, 1.00, 0.81, 2.54, 0.53, 1.09, 0.98, 0.67]
-```
+<p align="center">
+  <img src="../docs/assets/bench-ratio-batch-tls.svg" alt="Go / Rust, unpaced batch, tls, production durability: how many times the rate of Rust that Go reaches, for each transport." width="840">
+</p>
 
 ### Where the Go driver differs by design
 

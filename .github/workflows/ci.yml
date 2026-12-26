@@ -181,6 +181,18 @@ jobs:
       - name: Validate doc.go presence + README freshness
         run: make docs-check
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # Each SVG is drawn from the .diagram.ts beside it. To redraw a directory:
+      # node docs/assets/kit/render.ts streams/docs/assets
+      - name: Diagrams are what their sources draw
+        run: |
+          node docs/assets/kit/render.ts docs/assets --check
+          node docs/assets/kit/render.ts streams/docs/assets --check
+          node docs/assets/kit/render.ts events/docs/assets --check
+
   # ------------------------------------------------------------------
   # Single status gate that PRs can require before merge.
   # ------------------------------------------------------------------

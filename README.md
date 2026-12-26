@@ -11,13 +11,9 @@ happens here, in small interfaces with a driver for each backend, so a program
 written against one database or broker moves to another by changing one line.
 Every module is usable by hand as well.
 
-```mermaid
-flowchart LR
-    proto[".proto"] --> plugins["protoc-gen-* plugins"]
-    plugins --> gen["generated code"]
-    gen --> rt["runtime-go"]
-    rt --> backends["Postgres, MongoDB, Redis,<br/>Kafka, NATS, MQTT, ..."]
-```
+<p align="center">
+  <img src="docs/assets/overview.svg" alt="The plugins turn a .proto into code, and the code calls runtime-go, which has a driver for each backend." width="900">
+</p>
 
 ## Start here
 
