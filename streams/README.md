@@ -186,20 +186,9 @@ m.Publish(ctx, "sensor.reading", reading,
 msg.Headers.Get("site")   // "plant-4", on the receiving side
 ```
 
-```mermaid
-flowchart LR
-    S["Stream headers<br/>Stream.WithHeader"] --> M["merged<br/>a publish key wins"]
-    O["Publish headers<br/>streams.Header"] --> M
-    M --> V{"Validate"}
-    V -->|"invalid"| E["streams.ErrInvalidHeader"]
-    V --> K["Kafka record headers"]
-    V --> N["NATS headers"]
-    V --> A["AMQP headers table"]
-    V --> RS["Redis Streams fields h:key"]
-    V --> F2["frame version 2<br/>Redis pub/sub, ZeroMQ"]
-    V --> U["MQTT 5 user properties<br/>MQTT, OPC UA PubSub"]
-    V --> X["refused<br/>OPC UA client/server"]
-```
+<p align="center">
+  <img src="docs/assets/headers.svg" alt="Stream and publish headers are merged and validated, then carried the way each transport can." width="890">
+</p>
 
 Each provider sends them with its broker's own mechanism, so other tools on the
 broker see them too, and a runtime-rs peer reads the same headers.
@@ -229,67 +218,12 @@ value. Use the untyped `Manager` when you need to see those.
 
 ## Capabilities
 
-The same stream provider, carried by each transport. A band's width is the
-number of capabilities that transport really has, below.
+The same stream provider, carried by each transport. A square marks
+a capability that transport really has.
 
-```mermaid
-sankey-beta
-
-Stream provider,Kafka,5
-Stream provider,NATS core,3
-Stream provider,NATS JetStream,7
-Stream provider,RabbitMQ,5
-Stream provider,Redis pub/sub,3
-Stream provider,Redis Streams,6
-Stream provider,MQTT,6
-Stream provider,ZeroMQ,3
-Stream provider,OPC UA client/server,2
-Stream provider,OPC UA PubSub,4
-Kafka,Publish and subscribe,1
-Kafka,Durable consumers,1
-Kafka,Replay,1
-Kafka,Batch,1
-Kafka,Headers,1
-NATS core,Publish and subscribe,1
-NATS core,Batch,1
-NATS core,Headers,1
-NATS JetStream,Publish and subscribe,1
-NATS JetStream,Durable consumers,1
-NATS JetStream,Replay,1
-NATS JetStream,Batch,1
-NATS JetStream,Headers,1
-NATS JetStream,Expiry,1
-NATS JetStream,Delayed redelivery,1
-RabbitMQ,Publish and subscribe,1
-RabbitMQ,Durable consumers,1
-RabbitMQ,Batch,1
-RabbitMQ,Headers,1
-RabbitMQ,Expiry,1
-Redis pub/sub,Publish and subscribe,1
-Redis pub/sub,Batch,1
-Redis pub/sub,Headers,1
-Redis Streams,Publish and subscribe,1
-Redis Streams,Durable consumers,1
-Redis Streams,Replay,1
-Redis Streams,Batch,1
-Redis Streams,Headers,1
-Redis Streams,Delayed redelivery,1
-MQTT,Publish and subscribe,1
-MQTT,Durable consumers,1
-MQTT,Batch,1
-MQTT,Headers,1
-MQTT,Expiry,1
-MQTT,Retained last value,1
-ZeroMQ,Publish and subscribe,1
-ZeroMQ,Batch,1
-ZeroMQ,Headers,1
-OPC UA client/server,Publish and subscribe,1
-OPC UA client/server,Batch,1
-OPC UA PubSub,Publish and subscribe,1
-OPC UA PubSub,Batch,1
-OPC UA PubSub,Headers,1
-OPC UA PubSub,Expiry,1
-```
+<p align="center">
+  <img src="docs/assets/capabilities.svg" alt="What each transport of a stream provider can do." width="900">
+</p>
 
 `Publisher` and `Subscriber` are the honest intersection - send a value, receive
 it, no promise it survives a restart - because that is what Redis pub/sub and
@@ -354,18 +288,9 @@ reclaiming the entry, so it waits at most the reclaim interval
 leaving it unsettled would strand it, and reports `ErrUnsupported` so the
 caller knows it did not wait.
 
-```mermaid
-stateDiagram-v2
-    [*] --> Lent: Consume delivers it (Attempt n)
-    Lent --> Settled: Ack
-    Lent --> Returned: Nak
-    Lent --> Waiting: NakAfter(delay)
-    Lent --> Abandoned: never settled, or the process died
-    Returned --> Lent: redelivered (Attempt n+1)
-    Waiting --> Lent: redelivered after the delay
-    Abandoned --> Lent: the broker redelivers after its own timeout
-    Settled --> [*]
-```
+<p align="center">
+  <img src="docs/assets/delivery-states.svg" alt="A delivery is lent until it is acknowledged; every other way out lends it again as the next attempt." width="873">
+</p>
 
 ### Flow control
 
@@ -579,29 +504,13 @@ gaps := p.SequenceGaps()                             // missed SequenceNumbers
 
 ## Lifecycles and states
 
-```mermaid
-stateDiagram-v2
-    [*] --> Declared: Create
-    Declared --> Declared: Update
-    Declared --> Bound: Bind, any number of managers
-    Bound --> Deleted: Delete
-    Declared --> Deleted: Delete
-    Deleted --> [*]
-    note right of Deleted
-        Get, Bind, Update and Delete
-        return ErrNotFound
-    end note
-```
+<p align="center">
+  <img src="docs/assets/stream-states.svg" alt="A stream is declared by Create, bound any number of times, and gone after Delete." width="789">
+</p>
 
-```mermaid
-stateDiagram-v2
-    [*] --> Active: Subscribe returns, the subscription is live
-    Active --> Active: message delivered
-    Active --> Closed: ctx canceled, server-side state removed
-    Active --> Reconnecting: connection lost
-    Reconnecting --> Active: dialed again, subscription restored
-    Closed --> [*]
-```
+<p align="center">
+  <img src="docs/assets/subscription-states.svg" alt="A subscription is live when Subscribe returns, is restored after a lost connection, and closes with its context." width="679">
+</p>
 
 A plain subscription delivers at most once: a message published while nothing
 listens, or lost with a connection, is gone. Durable consumers exist for the

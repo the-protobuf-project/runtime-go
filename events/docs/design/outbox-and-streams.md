@@ -43,19 +43,9 @@ key across retries, fan-out and redelivery.
 | Poison events | Stall loudly by default (nothing is lost). A dead-letter subject is opt-in. |
 | Writer helper | `AppendOutbox(ctx, tx, table, entry)` over any `ExecContext`: `*sql.Tx`, or gorm's `tx.Statement.ConnPool`. |
 
-```mermaid
-flowchart LR
-    W["service write<br/>(its own transaction)"] -->|"AppendOutbox in the same tx"| O[("<table>_outbox")]
-    R[("records")] --> F["Feed<br/>update_time cursor"]
-    O --> X["Outbox<br/>claim by (table, shard)"]
-    F --> D{"Dispatcher.Round"}
-    X --> D
-    D -->|"CreateDelivery per webhook"| S[("Store: deliveries")]
-    S -->|"send: claim, POST, retry 30 s to 6 h"| H["webhooks"]
-    D -->|"Sink.Deliver in order per partition key"| K["StreamSink"]
-    K -->|"streams.Publisher<br/>id = event id"| B[("broker")]
-    X -.->|"published_at once every sink has it"| O
-```
+<p align="center">
+  <img src="../assets/outbox-and-streams.svg" alt="The dispatcher reads changed records and the outbox, writes a delivery for each webhook, and hands events to the sinks in order." width="900">
+</p>
 
 ## Where the outbox fits
 
