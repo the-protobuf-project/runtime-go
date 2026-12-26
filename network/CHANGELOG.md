@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/the-protobuf-project/runtime-go/compare/network/v0.1.0...network/v0.1.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps/network:** bump go-graphql-client to 0.16.2 ([#167](https://github.com/the-protobuf-project/runtime-go/issues/167)) ([0557926](https://github.com/the-protobuf-project/runtime-go/commit/0557926d0b8dd16272811d4160002ecb3519fac3))
+
 ## 0.1.0 (2026-12-05)
 
 

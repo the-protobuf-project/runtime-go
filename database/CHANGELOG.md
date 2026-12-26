@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/the-protobuf-project/runtime-go/compare/database/v0.1.0...database/v0.1.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps/database:** bump the ArangoDB driver to 2.5.0, the MongoDB driver to 2.11.0 and grpc to 1.86.0 ([#172](https://github.com/the-protobuf-project/runtime-go/issues/172)) ([58f006a](https://github.com/the-protobuf-project/runtime-go/commit/58f006ad18b7570bc38b4c1b5747630e279ca540))
+
 ## 0.1.0 (2026-12-05)
 
 

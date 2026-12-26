@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/the-protobuf-project/runtime-go/compare/grpc/v0.1.1...grpc/v0.1.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps/grpc:** bump grpc to 1.86.0, grpc-gateway to 2.35.0, quic-go to 0.67.0 and go-sdk to 1.9.1 ([#175](https://github.com/the-protobuf-project/runtime-go/issues/175)) ([616b603](https://github.com/the-protobuf-project/runtime-go/commit/616b60381db275ff0b91709abc9e02dc558ab8a4))
+
 ## [0.1.1](https://github.com/the-protobuf-project/runtime-go/compare/grpc/v0.1.0...grpc/v0.1.1) (2026-12-05)
 
 
