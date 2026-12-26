@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/the-protobuf-project/runtime-go/compare/agents/v0.1.0...agents/v0.1.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps/agents:** bump go-sdk to 1.9.1, jsonschema-go to 0.4.4 and grpc to 1.86.0 ([#157](https://github.com/the-protobuf-project/runtime-go/issues/157)) ([18f7941](https://github.com/the-protobuf-project/runtime-go/commit/18f7941e21a90e988448bb2d678cdf05bb86384b))
+
 ## 0.1.0 (2026-12-05)
 
 

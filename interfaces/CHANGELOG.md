@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/the-protobuf-project/runtime-go/compare/interfaces/v0.1.0...interfaces/v0.1.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **deps/interfaces:** bump grpc to 1.86.0 ([#159](https://github.com/the-protobuf-project/runtime-go/issues/159)) ([0dd6c5b](https://github.com/the-protobuf-project/runtime-go/commit/0dd6c5b9e75532f99a210d8487a09a9bcdf7ff18))
+
 ## 0.1.0 (2026-12-05)
 
 
