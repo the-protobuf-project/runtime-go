@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	github.com/gorilla/websocket v1.5.3
-	github.com/hasura/go-graphql-client v0.16.0
+	github.com/hasura/go-graphql-client v0.16.2
 	github.com/joho/godotenv v1.5.1
 	github.com/stretchr/testify v1.12.1
 )
