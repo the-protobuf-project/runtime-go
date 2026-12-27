@@ -110,3 +110,5 @@ No signature of the skeleton changed. Added in `core` (names only, for the layer
 `StatusUnauthenticated` of the type `core.Status` (`core/status.go`), so that `link` need not repeat the numbers of spec.md 7.5.
 `core.New` also refuses a nil nonce source and a nil listener with `ErrInvalidArgument`, and reads 0 as the default for
 `MaxPacket`, `Channels` and `MaxMessage`, as the field comments say.
+
+Security (spec section 10, `docs/design-security.md`): `core.Config` gains `Security *Security` (nil is an off side, as before), `core.New` can refuse a configuration that cannot protect, `core` gains the interface `Crypto`, the events `EventSecurityRefused` and `EventSecurityDiffers`, the cause `LostSecurity`, four counters (`NumCounters` is 39) and the status AUTH; nothing else of `core` changes its signature. A new package `crypto` holds the provider.
