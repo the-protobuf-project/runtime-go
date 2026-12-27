@@ -65,6 +65,8 @@ type runCtx struct {
 	ignored map[string]bool
 	cbErr   error // the first failure raised inside a callback
 
+	eph [][32]byte // the queue of ephemeral keys of the step ephemeral (vectors.md, "Protected sessions")
+
 	msgRes, reqRes, itemRes error
 	reply                   *replyAction
 }

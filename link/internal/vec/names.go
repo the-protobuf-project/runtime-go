@@ -45,7 +45,7 @@ func nameOf(err error) string {
 	return "error: " + err.Error()
 }
 
-// counterNames are the 35 counters of spec 3.6 as the files write them, in the
+// counterNames are the 39 counters of spec 3.6 as the files write them, in the
 // order of core.Counter.
 var counterNames = [core.NumCounters]string{
 	"BAD_FORMAT", "BAD_TYPE", "RESERVED_FLAG", "TRUNCATED", "BAD_VARINT", "BAD_FRAGMENT", "BAD_HELLO", "CRC", "COBS",
@@ -53,10 +53,8 @@ var counterNames = [core.NumCounters]string{
 	"UNSOLICITED_ACK", "BAD_ACK", "PROTOCOL", "REFUSED_NOT_OPEN", "REFUSED_UNKNOWN_ID", "REFUSED_UNSUPPORTED",
 	"REFUSED_NO_HANDLER", "REFUSED_MALFORMED", "REFUSED_TOO_LARGE", "REFUSED_BUSY", "HANDLER_BAD_RESULT",
 	"PACKETS_IN", "PACKETS_OUT", "RETRANSMITS", "SESSIONS_OPENED", "SESSIONS_LOST", "WOULD_BLOCK", "CALLS_EXPIRED",
+	"PLAIN", "NO_KEYS", "REPLAY", "AUTH",
 }
-
-// securityCounters exist only in a build with security; this build counts none.
-var securityCounters = map[string]bool{"PLAIN": true, "NO_KEYS": true, "REPLAY": true, "AUTH": true}
 
 // counterByName finds a counter by its name in the files.
 func counterByName(name string) (c core.Counter, ok bool) {
@@ -68,17 +66,17 @@ func counterByName(name string) (c core.Counter, ok bool) {
 	return 0, false
 }
 
-// eventNames are the events of the files; the two security events are named so
-// that the files parse, and never occur in a build without security.
+// eventNames are the events of the files.
 var eventNames = map[core.EventCode]string{
 	core.EventOpen: "OPEN", core.EventLost: "SESSION_LOST", core.EventCanSend: "CAN_SEND",
 	core.EventNamesDiffer: "NAMES_DIFFER", core.EventSchemasDiffer: "SCHEMAS_DIFFER",
 	core.EventIncompatible: "INCOMPATIBLE_VERSION", core.EventNoCodec: "NO_COMMON_CODEC",
 	core.EventNotOpen: "ESTABLISHED_NOT_OPEN", core.EventCallCancelled: "CALL_CANCELLED",
 	core.EventCallExpired: "CALL_EXPIRED", core.EventRequestEnd: "REQUEST_END", core.EventStreamFailed: "STREAM_FAILED",
+	core.EventSecurityRefused: "SECURITY_REFUSED", core.EventSecurityDiffers: "SECURITY_DIFFERS",
 }
 
-var knownEvents = map[string]bool{"SECURITY_REFUSED": true, "SECURITY_DIFFERS": true}
+var knownEvents = map[string]bool{}
 
 func init() {
 	for _, n := range eventNames {
@@ -89,9 +87,10 @@ func init() {
 var lostCauses = map[core.LostCause]string{
 	core.LostRetries: "RETRIES", core.LostCloseReceived: "CLOSE_RECEIVED", core.LostPeerRestart: "PEER_RESTART",
 	core.LostTransportDown: "TRANSPORT_DOWN", core.LostSetupTimeout: "SETUP_TIMEOUT", core.LostMTU: "MTU",
+	core.LostSecurity: "SECURITY",
 }
 
-var ackStatuses = []string{"OK", "BUSY", "TOO_LARGE", "UNKNOWN_ID", "UNSUPPORTED", "NOT_OPEN", "NO_HANDLER", "MALFORMED"}
+var ackStatuses = []string{"OK", "BUSY", "TOO_LARGE", "UNKNOWN_ID", "UNSUPPORTED", "NOT_OPEN", "NO_HANDLER", "MALFORMED", "AUTH"}
 
 // eventArg renders the argument of an event as a vector writes it: the name of
 // a cause or of an ACK status, else a decimal number.
@@ -101,7 +100,7 @@ func eventArg(e core.Event) string {
 		if n, ok := lostCauses[core.LostCause(e.Arg)]; ok {
 			return n
 		}
-	case core.EventNotOpen:
+	case core.EventNotOpen, core.EventSecurityRefused:
 		if e.Arg >= 0 && int(e.Arg) < len(ackStatuses) {
 			return ackStatuses[e.Arg]
 		}

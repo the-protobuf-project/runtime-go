@@ -22,17 +22,22 @@ func Run(c Case) (err error) {
 		}
 		return nil
 	}
-	if c.Link.Security {
-		return &SkipError{SkipSecurity}
-	}
 	x := &runCtx{buf: make([]byte, txBuffer), ignored: c.Ignored, nonces: defects[c.File+"/"+c.Name].nonces}
+	cfg := c.Link.Config
+	if c.Link.Security {
+		sc, serr := x.security(&c.Link)
+		if serr != nil {
+			return fmt.Errorf("%s:%d: case %s: %w", c.File, c.Line, c.Name, serr)
+		}
+		cfg.Security = sc
+	}
 	defer func() {
 		// the core is under test: whatever it panics with is a failed case
 		if r := recover(); r != nil {
 			err = fmt.Errorf("%s:%d: case %s: the core panicked: %v", c.File, c.Line, c.Name, r)
 		}
 	}()
-	x.c, err = core.New(c.Link.Config, c.Link.Facts, x.nextNonce, x)
+	x.c, err = core.New(cfg, c.Link.Facts, x.nextNonce, x)
 	if errors.Is(err, core.ErrNotImplemented) {
 		return &SkipError{SkipNotImplemented}
 	}

@@ -47,14 +47,11 @@ type ParseError struct {
 func (e *ParseError) Error() string { return fmt.Sprintf("%s:%d: %s", e.File, e.Line, e.Msg) }
 
 // SkipError says a case was not run, and why; Run returns it instead of nil or
-// a failure. Reasons are "needs security" and "core: not implemented".
+// a failure. The one reason is "core: not implemented".
 type SkipError struct{ Reason string }
 
 // Error returns the reason.
 func (e *SkipError) Error() string { return "skipped: " + e.Reason }
-
-// SkipSecurity is the reason of a case that needs security=required.
-const SkipSecurity = "needs security"
 
 // SkipNotImplemented is the reason of a case that reached a core function that
 // has no body yet.
@@ -71,9 +68,9 @@ func IsSkip(err error) (reason string, ok bool) {
 
 // Summary counts the cases of a run, for one file.
 type Summary struct {
-	File                     string
-	Cases, Passed, Failed    int
-	Skipped, SkippedSecurity int // SkippedSecurity is part of Skipped
-	Failures                 []string
-	FirstSkip                string
+	File                  string
+	Cases, Passed, Failed int
+	Skipped               int
+	Failures              []string
+	FirstSkip             string
 }

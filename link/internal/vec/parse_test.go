@@ -99,12 +99,12 @@ end`
 	}
 }
 
-func TestSecurityCaseIsSkipped(t *testing.T) {
+func TestSecurityCaseRuns(t *testing.T) {
 	cases, err := Parse("t.linkvec", []byte(head+"case s\n  link security=required key_id=0 keys=0:"+strings.Repeat("00", 32)+"\n  ephemeral "+strings.Repeat("11", 32)+"\nend\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reason, ok := IsSkip(Run(cases[0])); !ok || reason != SkipSecurity {
-		t.Errorf("reason %q ok %v", reason, ok)
+	if err := Run(cases[0]); err != nil {
+		t.Errorf("a case with security=required did not run: %v", err)
 	}
 }

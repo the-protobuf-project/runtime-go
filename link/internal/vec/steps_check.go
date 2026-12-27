@@ -25,7 +25,7 @@ func stepState(a []string) (bool, stepFn, error) {
 }
 
 // stepCount builds: count NAME=N ... Every named counter must have exactly
-// this value; the security counters of spec 3.6 are 0 in this build.
+// this value; the four security counters of spec 3.6 are 0 at an off side.
 func stepCount(a []string) (bool, stepFn, error) {
 	if len(a) == 0 {
 		return false, nil, fmt.Errorf("count what?")
@@ -38,7 +38,7 @@ func stepCount(a []string) (bool, stepFn, error) {
 	for _, t := range a {
 		name, v, ok := strings.Cut(t, "=")
 		_, known := counterByName(name)
-		if !ok || (!known && !securityCounters[name]) {
+		if !ok || !known {
 			return false, nil, fmt.Errorf("unknown counter in %q", t)
 		}
 		n, err := u64(v)

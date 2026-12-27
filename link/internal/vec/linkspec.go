@@ -12,7 +12,9 @@ import (
 type LinkSpec struct {
 	Config   core.Config
 	Facts    core.Facts
-	Security bool // security=required: the case needs the security layer
+	Security bool // security=required: the link is a required side
+	KeyID    uint8
+	Keys     map[uint8][32]byte
 }
 
 // linkKeys collects the keys of the link lines of one case; a key given again
@@ -91,8 +93,9 @@ func (k linkKeys) build() (LinkSpec, error) {
 		s.Security = v == "required"
 		delete(k, "security")
 	}
-	delete(k, "key_id") // key_id and keys only matter with security=required
-	delete(k, "keys")
+	if err := k.secKeys(&s); err != nil {
+		return s, err
+	}
 	for key := range k {
 		return s, fmt.Errorf("unknown link key %q", key)
 	}

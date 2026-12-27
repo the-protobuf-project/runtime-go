@@ -87,9 +87,7 @@ func RunDir(dir string) ([]Summary, error) {
 func (s *Summary) Add(err error) {
 	if reason, ok := IsSkip(err); ok {
 		s.Skipped++
-		if reason == SkipSecurity {
-			s.SkippedSecurity++
-		} else if s.FirstSkip == "" {
+		if s.FirstSkip == "" {
 			s.FirstSkip = reason
 		}
 		return
@@ -111,19 +109,14 @@ func Table(sums []Summary) string {
 	for _, s := range sums {
 		fmt.Fprintf(&b, "%-28s %6d %6d %6d %7d  %s\n", s.File, s.Cases, s.Passed, s.Failed, s.Skipped, skipWhy(s))
 		t.Cases, t.Passed, t.Failed, t.Skipped = t.Cases+s.Cases, t.Passed+s.Passed, t.Failed+s.Failed, t.Skipped+s.Skipped
-		t.SkippedSecurity += s.SkippedSecurity
 	}
 	fmt.Fprintf(&b, "%-28s %6d %6d %6d %7d  %s\n", "total", t.Cases, t.Passed, t.Failed, t.Skipped, skipWhy(t))
 	return b.String()
 }
 
 func skipWhy(s Summary) string {
-	var w []string
-	if s.SkippedSecurity > 0 {
-		w = append(w, fmt.Sprintf("%d %s", s.SkippedSecurity, SkipSecurity))
+	if s.Skipped > 0 {
+		return fmt.Sprintf("%d %s", s.Skipped, SkipNotImplemented)
 	}
-	if n := s.Skipped - s.SkippedSecurity; n > 0 {
-		w = append(w, fmt.Sprintf("%d %s", n, SkipNotImplemented))
-	}
-	return strings.Join(w, ", ")
+	return ""
 }

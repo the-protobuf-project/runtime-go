@@ -17,7 +17,7 @@ var builders map[string]builder
 func init() {
 	builders = map[string]builder{
 		"now": stepNow, "clock": stepClock, "up": stepUp, "down": stepDown, "set_mtu": stepSetMTU,
-		"nonce": stepNonce, "rx": stepRx, "tx": stepTx, "ephemeral": stepSecurity, "send_counter": stepSecurity,
+		"nonce": stepNonce, "rx": stepRx, "tx": stepTx, "ephemeral": stepEphemeral, "send_counter": stepSendCounter,
 		"got": stepGot, "state": stepState, "count": stepCount, "deadline": stepDeadline,
 	}
 	for k, b := range appBuilders {
@@ -124,13 +124,4 @@ func stepTx(a []string) (bool, stepFn, error) {
 		}
 		return nil
 	}, err
-}
-
-// stepSecurity parses ephemeral KEY and send_counter HEX8, which only a case with
-// security=required uses; such a case is skipped before any step runs.
-func stepSecurity(a []string) (bool, stepFn, error) {
-	if _, err := one(a); err != nil {
-		return false, nil, err
-	}
-	return false, func(x *runCtx) error { return x.fail("a security step in a case without security=required") }, nil
 }
