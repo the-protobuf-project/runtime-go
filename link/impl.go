@@ -31,9 +31,11 @@ type link struct {
 	started  atomic.Bool   // Close has started
 	ctx      context.Context
 	cancel   context.CancelCauseFunc
-	out      chan []byte // the unit for the writer, at most one
-	sent     chan error  // the result of the writer for that unit
-	closeErr error       // the result of Close, valid once closed is closed
+	out      chan sendUnit // the unit for the writer, at most one
+	epoch    context.Context
+	stopEp   context.CancelFunc // ends epoch when the transport goes down
+	sent     chan error         // the result of the writer for that unit
+	closeErr error              // the result of Close, valid once closed is closed
 	wg       sync.WaitGroup
 	hwg      sync.WaitGroup // handler goroutines
 	gids     gidSet
@@ -75,7 +77,7 @@ func newLink(tr transport.Transport, cfg Config, own Ownership) (*link, error) {
 	l := &link{cfg: r, tr: tr, own: own, nonce: r.Nonce, now: r.Clock,
 		codecs: map[uint8]Codec{}, cmds: make(chan func()), quit: make(chan struct{}),
 		stopped: make(chan struct{}), closed: make(chan struct{}),
-		out: make(chan []byte, 1), sent: make(chan error, 1), evs: make(chan Event, 64)}
+		out: make(chan sendUnit, 1), sent: make(chan error, 1), evs: make(chan Event, 64)}
 	for _, k := range r.Codecs {
 		l.codecs[k.ID()] = k
 	}

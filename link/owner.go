@@ -1,6 +1,7 @@
 package link
 
 import (
+	"context"
 	"time"
 
 	"github.com/the-protobuf-project/runtime-go/link/core"
@@ -65,6 +66,7 @@ func (l *link) onTransport(ev transport.Event, ok bool) {
 			l.down()
 		}
 		if l.resize(ev.Size) {
+			l.epoch, l.stopEp = context.WithCancel(l.ctx)
 			l.up = true
 			_ = l.c.TransportUp(l.freshNonce(), l.now())
 		}
@@ -104,6 +106,9 @@ func (l *link) resize(size int) bool {
 // down tells the core that the transport is not connected.
 func (l *link) down() {
 	l.up = false
+	if l.stopEp != nil {
+		l.stopEp()
+	}
 	_ = l.c.TransportDown(l.now())
 }
 
@@ -151,6 +156,6 @@ func (l *link) pump() {
 	}
 	if n, err := l.c.PollSend(l.buf, l.now()); err == nil && n > 0 {
 		l.busy = true
-		l.out <- l.buf[:n]
+		l.out <- sendUnit{l.buf[:n], l.epoch}
 	}
 }
