@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/the-protobuf-project/runtime-go/link/core"
 )
@@ -27,8 +28,44 @@ const (
 	Reliable
 )
 
+// String names the facts of the set, for example "ordered|reliable"; the empty
+// set is "none".
+func (b Bits) String() string {
+	var names []string
+	for _, n := range []struct {
+		bit  Bits
+		name string
+	}{{Boundaries, "boundaries"}, {Integrity, "integrity"}, {Ordered, "ordered"}, {Reliable, "reliable"}} {
+		if b&n.bit != 0 {
+			names = append(names, n.name)
+		}
+	}
+	if rest := b &^ (Boundaries | Integrity | Ordered | Reliable); rest != 0 {
+		names = append(names, fmt.Sprintf("unknown(%#x)", uint8(rest)))
+	}
+	if len(names) == 0 {
+		return "none"
+	}
+	return strings.Join(names, "|")
+}
+
 // BitsOf returns the facts that f states, as a set.
-func BitsOf(f Facts) Bits { return 0 }
+func BitsOf(f Facts) Bits {
+	var b Bits
+	if f.Boundaries {
+		b |= Boundaries
+	}
+	if f.Integrity {
+		b |= Integrity
+	}
+	if f.Ordered {
+		b |= Ordered
+	}
+	if f.Reliable {
+		b |= Reliable
+	}
+	return b
+}
 
 // EventKind is the kind of one [Event].
 type EventKind uint8
@@ -82,11 +119,19 @@ type MissingError struct{ Missing Bits }
 // the transport lacks is refused by name, never ignored or downgraded.
 func (e *MissingError) Unwrap() error { return core.ErrUnsupported }
 
-// Error names the missing facts.
+// Error names the missing facts, for example "link: transport lacks reliable".
 func (e *MissingError) Error() string {
-	return fmt.Sprintf("link: transport lacks facts %#x", uint8(e.Missing))
+	return "link: transport lacks " + e.Missing.String()
 }
 
 // Check refuses by name what the caller requires and the transport lacks. It
-// returns a [*MissingError] that wraps [core.ErrUnsupported], or nil.
-func Check(f Facts, require Bits) error { return nil }
+// returns a [*MissingError] that wraps [core.ErrUnsupported], or nil. Only
+// [Ordered] and [Reliable] can be required: Link adds the frame and the CRC
+// when [Boundaries] or [Integrity] is missing, so those two bits of require
+// are ignored.
+func Check(f Facts, require Bits) error {
+	if missing := require & (Ordered | Reliable) &^ BitsOf(f); missing != 0 {
+		return &MissingError{Missing: missing}
+	}
+	return nil
+}
