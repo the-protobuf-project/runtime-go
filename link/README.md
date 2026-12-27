@@ -118,7 +118,7 @@ A status other than OK is a `*link.StatusError` (`Code`, `Op`, `Detail`) and ans
 was lost), `ErrUnimplemented` (unknown id, no handler), `ErrResourceExhausted` (the peer stayed BUSY), `ErrFailedPrecondition`,
 `context.DeadlineExceeded` and `context.Canceled`. A local refusal sends nothing and is one of `ErrInvalidArgument`, `ErrNotOpen`,
 `ErrUnknownID`, `ErrTooLarge`, `ErrNoCodec`, `ErrNotFound`, `ErrUnsupported`; `ErrClosed` follows `Close`. `Info()` has what the peer
-sent (sizes, windows, agreed names, whether the schemas are equal), `Counters()` the 35 counters of spec 3.6, `Events()` the notices.
+sent (sizes, windows, agreed names, whether the schemas are equal), `Counters()` the 39 counters of spec 3.6 (35 on an off side), `Events()` the notices.
 
 ## Generated service code and the starter
 
@@ -161,7 +161,7 @@ by `TPP_STARTER_GO_HOST`).
 
 `link.NewConfig(opts...)` takes the defaults of the spec: `WithMaxPacket`, `WithMaxMessage`, `WithChannels`, `WithSlots`,
 `WithMaxCalls`, `WithFragWindow`, `WithStreamWindow`, `WithTimeouts`, `WithNames`, `WithCodecs`, `WithSubscribeBuffer`,
-`WithDeadline`, `WithNonce`, `WithClock`. Generated code sets the names, the digests and the sizes of its table. A configuration
+`WithDeadline`, `WithNonce`, `WithClock`, `WithSecurity`. Generated code sets the names, the digests and the sizes of its table. A configuration
 that the core refuses is `ErrInvalidArgument`.
 
 `FragWindow` is W of spec 6.1, the fragments that the peer may have outstanding; it is a setting and nothing derives it from the
@@ -169,10 +169,15 @@ facts of the transport, as in the C and Kotlin runtimes. On a transport that doe
 the first and is answered `BUSY` (spec 6.2); nine in a row end the message. Over the harsh bad wire of the soak the default of 8
 measured 55 refusals in a run of 120 messages and a window of 1 none, and the soak of this module runs with 1 for that reason.
 
+**Security.** `Config.Security` (`WithSecurity`) makes a link a required side of spec section 10 (pre-shared key, sealed packets); off by default. The application supplies the primitives (`core.Crypto`; `link/crypto` is a provider); a link never
+falls back to plain packets (`docs/design-security.md`). **This is Link's own combination of published parts and needs an independent
+review before a product relies on it** (spec section 10.8).
+
 ## Tests
 
-- **Vectors.** `go test ./internal/vec` runs the 16 shared `.linkvec` files: 1,665 cases, **1,476 pass, 189 are skipped, none fail**.
-  The 189 need `security=required`, which is not built; they are skipped by name, never removed, and `docs/vector-status.md` lists them.
+- **Vectors.** `go test ./internal/vec` runs the 16 shared `.linkvec` files: 1,665 cases, **all pass, none skipped** (`docs/vector-status.md`);
+  the Noise object also against the cacophony entry. Security also has negative tests, a fuzz target and two protected Go peers under the
+  interop orchestrator; a protected C peer was not run (the C peer here has no security option).
 - **Soak.** `go test ./` (without `-short`) runs 10,000 messages (acknowledged publishes, calls and stream items, both ways) over the
   harsh bad wire (10 per cent each of drop, repeat, reorder, delay and corruption), with the race detector, each delivered once and in
   order.
@@ -186,7 +191,6 @@ measured 55 refusals in a run of 120 messages and a window of 1 none, and the so
 
 - **Bluetooth** (`bluetooth`) and **CAN** (`can`): packages with their types and `ErrNotImplemented`; the first waits for a BLE library
   (not in the module cache), the second for section 4.7 of the spec.
-- **Security** (spec section 10): a link is never protected, and the 189 vector cases that need it are skipped.
 - **The call id**: a call is cancelled by its context, and its numeric id is not exposed, as the C API exposes it.
 
 ## Diagrams wanted

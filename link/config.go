@@ -49,7 +49,29 @@ type Config struct {
 	Deadline time.Duration
 	// SubscribeBuffer is the size of the queue of one subscription, default 16.
 	SubscribeBuffer int
+	// Security, when set, makes this side a required side of spec.md section 10: the
+	// session runs the handshake with the pre-shared key and every packet after it
+	// is sealed. It is off (nil) by default, and a link without it behaves as it did
+	// before. A link with Security that cannot be protected is not started, and a
+	// peer that cannot be protected never opens a session: the link tells it with
+	// [EventSecurityRefused] or [EventSecurityDiffers] and never falls back to plain
+	// packets. See [Security] for the interface of the primitives, which an
+	// application supplies (package link/crypto has one).
+	//
+	// Link's own way of combining the standard parts needs an independent review
+	// before a product relies on it (spec.md section 10.8).
+	Security *Security
 }
+
+// Security is the security configuration: the provider of the primitives, the
+// key_id of this side and the lookup of pre-shared keys (spec.md section 10).
+type Security = core.Security
+
+// Crypto is the interface of the primitives that the application supplies.
+type Crypto = core.Crypto
+
+// KeyLookup finds the pre-shared key of a key_id.
+type KeyLookup = core.KeyLookup
 
 // Option changes one setting of a [Config].
 type Option func(*Config)
@@ -105,6 +127,9 @@ func WithDeadline(d time.Duration) Option { return func(c *Config) { c.Deadline 
 
 // WithNonce sets the source of the nonces.
 func WithNonce(n core.NonceSource) Option { return func(c *Config) { c.Nonce = n } }
+
+// WithSecurity makes this side a required side (spec.md section 10); nil keeps it off.
+func WithSecurity(s *Security) Option { return func(c *Config) { c.Security = s } }
 
 // WithClock sets the clock, in milliseconds of a monotonic clock, never 0.
 func WithClock(now func() uint64) Option { return func(c *Config) { c.Clock = now } }

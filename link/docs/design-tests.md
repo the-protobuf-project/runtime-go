@@ -11,9 +11,8 @@ builder (every link key, zero meaning default; MALFORMED handler result maps to 
 `on_item`, `ephemeral`, `send_counter`) and the checks (`got message/request/result/event/item/ritem`, `state`, `count`, `deadline`).
 
 The test is `go test ./internal/vec`, one subtest for each case, named `file/case`. The vectors are read from `testdata/vectors`
-(open question 2) or from the directory in `LINK_VECTORS`. The output ends with one line per file: cases, passed, skipped (security that is
-not built, named), failed. "Every shared vector passes" means failed = 0 and the skipped cases are those that need `security=required`
-(189 of the 198 cases of the two security files at the time of writing); they are skipped, never edited out.
+(open question 2) or from the directory in `LINK_VECTORS`. The output ends with one line per file: cases, passed, skipped, failed. "Every shared vector passes" means failed = 0 and skipped = 0
+(since link#19 the security cases run too).
 
 ## Interop
 

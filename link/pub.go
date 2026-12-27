@@ -107,5 +107,9 @@ func (l *link) emitSetup(e core.Event) {
 		l.emit(Event{Kind: EventNoCommonCodec})
 	case core.EventNotOpen:
 		l.emit(Event{Kind: EventSetupRefused, Status: Code(e.Arg)})
+	case core.EventSecurityRefused:
+		l.emit(Event{Kind: EventSecurityRefused, Status: Code(e.Arg)})
+	case core.EventSecurityDiffers:
+		l.emit(Event{Kind: EventSecurityDiffers})
 	}
 }

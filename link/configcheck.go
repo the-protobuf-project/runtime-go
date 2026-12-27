@@ -94,7 +94,7 @@ func (c Config) coreConfig() core.Config {
 		RxSlots: c.RxSlots, TxSlots: c.TxSlots, MaxCalls: c.MaxCalls, FragWindow: c.FragWindow,
 		AckTimeoutMs: ceilMs(c.AckTimeout), Retries: c.Retries, ReassemblyTimeoutMs: ceilMs(c.Reassembly),
 		SetupTimeoutMs: ceilMs(c.SetupTimeout), NamesCount: c.Names.Count, NamesDigests: c.Names.Digests,
-		SchemaDigest: c.SchemaDigest, Codecs: ids, StreamWindow: window}
+		SchemaDigest: c.SchemaDigest, Codecs: ids, StreamWindow: window, Security: c.Security}
 }
 
 // ceilMs is d in whole milliseconds, rounded up.

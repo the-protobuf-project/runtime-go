@@ -1,10 +1,10 @@
 # Link for Go: design
 
-Status: built, except what is named here. Working and tested: `wire`; `core` (1,476 of the 1,665 shared vectors pass and 189 are skipped by name because
-they need security); the program layer (the root package); `codec/protobuf`; the transports `memory`, `udp` and `serial`; the interop peer
+Status: built, except what is named here. Working and tested: `wire`; `core` (all 1,665 shared vectors pass, none is skipped; security is built,
+`docs/design-security.md`, and needs an independent review before a product relies on it); `crypto` (the provider of section 10); the program layer (the root package); `codec/protobuf`; the transports `memory`, `udp` and `serial`; the interop peer
 `cmd/linkpeer` (33 tests of the runtime-cpp harness with the C peer in both roles, all passing); and the starter in `examples`: the generated code of
 both roles, a host (`starter_host`, run against the C and the C++ device of runtime-cpp over UDP) and a device. Not built: `bluetooth` and `can` (skeletons
-that return `ErrNotImplemented`), security (spec section 10), and the numeric call id (a call is cancelled by its context). The sections below are the
+that return `ErrNotImplemented`), and the numeric call id (a call is cancelled by its context). The sections below are the
 design as it was written. The design is written from `spec.md` (sections 1 to 8 and 14), `vectors.md`,
 `api.md`, `interop.md` and `generator.md` section 12 of the link repository, with the Kotlin runtime as the model for a managed language and
 `runtime-go/streams` as the house style. Diagrams are not drawn in this document (list at the end).
@@ -77,7 +77,7 @@ Milestones, each with an exit that a command shows:
 
 1. M1 (A, B): `wire` passes the function cases of `frame.linkvec` and the fuzz targets run 60 s clean; the runner parses all 16 files.
 2. M2 (B): a link reaches OPEN against a scripted peer: `handshake`, `setup`, `examples` pass.
-3. M3 (B): every non-security vector passes (the runner prints the counts per file; security cases are skipped by name).
+3. M3 (B): every vector passes (the runner prints the counts per file; security cases ran after link#19, before it they were skipped by name).
 4. M4 (C, D): two links over `memory` run 10,000 messages over a bad wire with the race detector on; `udp` and `serial` (a pty pair) pass the same test.
 5. M5 (A): `linkpeer` passes the lockstep interop against the C peer, both ways, then the real-time profile over UDP.
 
@@ -87,7 +87,7 @@ Milestones, each with an exit that a command shows:
 | --- | --- | --- |
 | 1 | One module or nested modules? A serial program that imports a module with a Bluetooth library lists it in `go.mod` | One module for `core`, `memory`, `udp`, `serial`, `can`, `codec/protobuf` (house style: `streams` has every broker in one). `bluetooth` becomes a nested module with the same import path when its library is chosen; callers change nothing |
 | 2 | Where do the vectors come from in CI? They live in the link repository, not in runtime-go | Copy the 16 files (2.3 MB) into `testdata/vectors` with a checksum list and a sync script; the test fails on a missing or changed file |
-| 3 | The brief says every shared vector passes, and security is for later: the two security files hold 198 of the 1665 cases, and 189 of those need `security=required` | Run every case that does not need `security=required`; skip the others by name and count them; the report shows 1665 = passed + skipped |
+| 3 | The brief says every shared vector passes, and security is for later: the two security files hold 198 of the 1665 cases, and 189 of those need `security=required` | Run every case that does not need `security=required`; skip the others by name and count them; the report shows 1665 = passed + skipped. Closed by link#19: security is built and no case is skipped |
 | 4 | `Use` returns `(Link, error)`; `streams` `Use` returns the contract only | Keep the error: Use refuses a socket that is not connected, a bad unit size and a required fact the transport lacks, by name |
 | 5 | One owner goroutine per link, or a mutex around the core? | Owner goroutine, as the C and Kotlin runtimes (one owner per link); no user code runs under a lock, and the interop peer needs one order of events |
 | 6 | Payload slices handed to `Listener` are valid until the callback returns (C style) or copies (Kotlin style)? | Valid until return in `core`, copied once in the link layer, so the core allocates nothing per message |

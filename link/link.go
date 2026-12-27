@@ -84,7 +84,7 @@ type Link interface {
 	Events() <-chan Event
 	// Info returns what the link knows about the peer.
 	Info() Info
-	// Counters returns a snapshot of the 35 local counters of spec.md section 3.6.
+	// Counters returns a snapshot of the local counters of spec.md section 3.6.
 	Counters() Counters
 	// Close sends a CLOSE, ends every call and subscription with [ErrClosed] or
 	// UNAVAILABLE, stops every goroutine of the link and closes the transport if

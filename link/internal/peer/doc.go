@@ -10,4 +10,11 @@
 //
 //	linkpeer                        # lockstep, commands on stdin
 //	linkpeer --udp 4000 4001        # real time
+//
+// A lockstep peer started with --key HEX64 (and --key-id N, --wrong-key) makes
+// every link it builds a required side of spec section 10 (interop.md section
+// 10): it prints event SECURITY_REFUSED STATUS, event SECURITY_DIFFERS 0 and
+// event LOST 7, and exits with 2, before the banner, for a bad option or a
+// provider that fails its self-test. The key is the test key of a run: it
+// protects nothing, and the design needs an independent review.
 package peer

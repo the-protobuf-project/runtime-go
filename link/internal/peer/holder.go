@@ -16,6 +16,7 @@ type holder struct {
 	nonces *nonces
 	core   *core.Core
 	params *initParams
+	sec    *core.Security // set when the peer has a key: every link it builds is protected
 }
 
 func newHolder(line func(string)) *holder {
@@ -24,7 +25,9 @@ func newHolder(line func(string)) *holder {
 }
 
 func (h *holder) build(p initParams, series *nonces) (*core.Core, error) {
-	c, err := core.New(p.config(), p.facts(), series.next, h.lst)
+	cfg := p.config()
+	cfg.Security = h.sec
+	c, err := core.New(cfg, p.facts(), series.next, h.lst)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "peer: the core refuses the settings:", err)
 	}
@@ -37,6 +40,10 @@ func (h *holder) init(p initParams) int {
 	series := &nonces{seed: p.seed, role: uint64(p.role)}
 	c, err := h.build(p, series)
 	if err != nil {
+		if h.sec != nil { // a protected init that fails leaves no link (interop.md section 10.3)
+			h.core, h.params, h.nonces = nil, nil, nil
+			h.tags.clear()
+		}
 		return core.Code(err)
 	}
 	h.params, h.nonces, h.core = &p, series, c
@@ -52,6 +59,9 @@ func (h *holder) restart(nowMs uint64) int {
 	h.tags.clear()
 	c, err := h.build(*h.params, h.nonces)
 	if err != nil {
+		if h.sec != nil {
+			h.core, h.params, h.nonces = nil, nil, nil
+		}
 		return core.Code(err)
 	}
 	h.core = c

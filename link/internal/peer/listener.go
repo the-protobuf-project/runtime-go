@@ -12,7 +12,8 @@ var eventNames = map[core.EventCode]string{
 	core.EventIncompatible: "INCOMPATIBLE", core.EventNoCodec: "NO_CODEC",
 	core.EventNotOpen: "NOT_OPEN", core.EventCallCancelled: "CALL_CANCELLED",
 	core.EventCallExpired: "CALL_EXPIRED", core.EventRequestEnd: "REQUEST_END",
-	core.EventStreamFailed: "STREAM_FAILED",
+	core.EventStreamFailed: "STREAM_FAILED", core.EventSecurityRefused: "SECURITY_REFUSED",
+	core.EventSecurityDiffers: "SECURITY_DIFFERS",
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
