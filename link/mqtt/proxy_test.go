@@ -1,7 +1,6 @@
 package mqtt_test
 
 import (
-	"io"
 	"net"
 	"sync"
 	"testing"
@@ -12,14 +11,15 @@ import (
 type proxy struct {
 	ln     net.Listener
 	target string
-	tap    func(toBroker bool, data []byte)
+	tap    func(conn int, toBroker bool, data []byte)
 
 	mu    sync.Mutex
 	conns []net.Conn
+	count int // connections made through the relay so far
 }
 
 // newProxy relays to target (host:port); tap may be nil.
-func newProxy(t *testing.T, target string, tap func(toBroker bool, data []byte)) *proxy {
+func newProxy(t *testing.T, target string, tap func(conn int, toBroker bool, data []byte)) *proxy {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -47,19 +47,21 @@ func (p *proxy) accept() {
 		}
 		p.mu.Lock()
 		p.conns = append(p.conns, c, s)
+		p.count++
+		n := p.count
 		p.mu.Unlock()
-		go p.pipe(s, c, true)
-		go p.pipe(c, s, false)
+		go p.pipe(s, c, n, true)
+		go p.pipe(c, s, n, false)
 	}
 }
 
-func (p *proxy) pipe(dst, src net.Conn, toBroker bool) {
+func (p *proxy) pipe(dst, src net.Conn, conn int, toBroker bool) {
 	buf := make([]byte, 64*1024)
 	for {
 		n, err := src.Read(buf)
 		if n > 0 {
 			if p.tap != nil {
-				p.tap(toBroker, append([]byte(nil), buf[:n]...))
+				p.tap(conn, toBroker, append([]byte(nil), buf[:n]...))
 			}
 			if _, werr := dst.Write(buf[:n]); werr != nil {
 				err = werr
@@ -83,5 +85,3 @@ func (p *proxy) Cut() {
 		_ = c.Close()
 	}
 }
-
-var _ io.Reader = (net.Conn)(nil)

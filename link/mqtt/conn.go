@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"github.com/eclipse/paho.golang/packets"
 	"github.com/eclipse/paho.golang/paho"
@@ -39,6 +41,10 @@ type conn struct {
 	once   sync.Once
 	reason int // the DISCONNECT reason code of the broker, or noReason; valid after dead is closed
 	cause  error
+	late   chan struct{} // closed when paho reports why: a DISCONNECT or an error, a moment after Done
+	lateAt sync.Once
+	srv    atomic.Int32  // the reason code of a DISCONNECT of the broker
+	local  atomic.Bool   // this end ended the connection
 	sem    chan struct{} // one place for each unacknowledged PUBLISH
 	unit   int           // U, fixed for the connection
 }
@@ -86,12 +92,17 @@ func (h *hub) connect(ctx context.Context) (*conn, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := &conn{h: h, dead: make(chan struct{}), reason: noReason}
+	c := &conn{h: h, dead: make(chan struct{}), late: make(chan struct{}), reason: noReason}
+	c.srv.Store(noReason)
 	c.sess = pubSession{state.NewInMemory(), c}
 	c.cl = paho.NewClient(paho.ClientConfig{ClientID: h.clientID, Conn: packets.NewThreadSafeConn(nc), Session: c.sess,
 		PacketTimeout: h.o.timeout, OnPublishReceived: []func(paho.PublishReceived) (bool, error){c.onPublish},
-		OnServerDisconnect: func(d *paho.Disconnect) { c.end(int(d.ReasonCode), nil) },
-		OnClientError:      func(err error) { c.end(noReason, err) }})
+		OnServerDisconnect: func(d *paho.Disconnect) {
+			c.srv.Store(int32(d.ReasonCode))
+			c.lateAt.Do(func() { close(c.late) })
+			c.end(int(d.ReasonCode), nil)
+		},
+		OnClientError: func(err error) { c.lateAt.Do(func() { close(c.late) }); c.end(noReason, err) }})
 	rm := uint16(h.o.handOver)
 	cp := &paho.Connect{ClientID: h.clientID, KeepAlive: h.o.keepAlive, CleanStart: true,
 		Properties: &paho.ConnectProperties{ReceiveMaximum: &rm}}
@@ -181,6 +192,7 @@ func (c *conn) subscribe(ctx context.Context) error {
 
 // stop ends the connection with a DISCONNECT of the given reason code.
 func (c *conn) stop(code byte) {
+	c.local.Store(true)
 	_ = c.cl.Disconnect(&paho.Disconnect{ReasonCode: code})
 	c.end(noReason, nil)
 }
@@ -201,4 +213,16 @@ func (h *hub) dialAny(ctx context.Context) (net.Conn, error) {
 	}
 	h.emit(Event{Kind: EventRefused, Err: last})
 	return nil, fmt.Errorf("link/mqtt: dial: %w", errors.Join(last, link.ErrNotOpen))
+}
+
+// why returns the reason code of the DISCONNECT that ended the connection, or
+// noReason. paho closes the client before it tells why, so a moment is given.
+func (c *conn) why() int {
+	if !c.local.Load() {
+		select {
+		case <-c.late:
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
+	return int(c.srv.Load())
 }

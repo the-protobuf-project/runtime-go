@@ -75,8 +75,9 @@ func (h *hub) run() {
 		case <-h.ctx.Done():
 			c.stop(reasonNormal)
 		}
-		h.down(c)
-		if c.reason == reasonTakenOver {
+		code := c.why()
+		h.down(c, code)
+		if code == reasonTakenOver {
 			h.emit(Event{Kind: EventTakenOver, Code: reasonTakenOver})
 			return // two holders of one client identifier would take it from each other for ever
 		}
@@ -108,7 +109,7 @@ func (h *hub) up(c *conn) {
 }
 
 // down ends c for every port: nothing is sent on it from now on.
-func (h *hub) down(c *conn) {
+func (h *hub) down(c *conn, code int) {
 	h.o.stats.Downs.Add(1)
 	h.mu.Lock()
 	if h.cur == c {
@@ -118,7 +119,7 @@ func (h *hub) down(c *conn) {
 		p.setWant(nil)
 	}
 	h.mu.Unlock()
-	h.emit(Event{Kind: EventDown, Code: byte(max(c.reason, 0)), Err: c.cause})
+	h.emit(Event{Kind: EventDown, Code: byte(max(code, 0)), Err: c.cause})
 }
 
 // emit tells the application.
