@@ -92,7 +92,7 @@ func (c Config) coreConfig() core.Config {
 	}
 	return core.Config{MaxPacket: c.MaxPacket, Channels: c.Channels, MaxMessage: c.MaxMessage,
 		RxSlots: c.RxSlots, TxSlots: c.TxSlots, MaxCalls: c.MaxCalls, FragWindow: c.FragWindow,
-		AckTimeoutMs: ceilMs(c.AckTimeout), ReassemblyTimeoutMs: ceilMs(c.Reassembly),
+		AckTimeoutMs: ceilMs(c.AckTimeout), Retries: c.Retries, ReassemblyTimeoutMs: ceilMs(c.Reassembly),
 		SetupTimeoutMs: ceilMs(c.SetupTimeout), NamesCount: c.Names.Count, NamesDigests: c.Names.Digests,
 		SchemaDigest: c.SchemaDigest, Codecs: ids, StreamWindow: window}
 }
