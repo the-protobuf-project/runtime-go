@@ -2,10 +2,11 @@ package core
 
 // The control opcodes of channel 0 (spec.md section 8.5).
 const (
-	opSetup = 0
-	opPing  = 1
-	opClose = 2
-	maxPing = 8
+	opSetup  = 0
+	opPing   = 1
+	opClose  = 2
+	opSecure = 3 // a SECURE message of the handshake; a required side only (spec.md section 10.3)
+	maxPing  = 8
 )
 
 func isRefusal(status int) bool {
@@ -14,7 +15,7 @@ func isRefusal(status int) bool {
 
 // opcodeStatus is admission step 4 on channel 0: an unknown opcode or a second SETUP.
 func (c *Core) opcodeStatus(op uint8) int {
-	if op > opClose || (op == opSetup && c.ch.setupDone) {
+	if (op > opClose && (op != opSecure || !c.sec.required)) || (op == opSetup && c.ch.setupDone) {
 		return ackUnsupported
 	}
 	return ackOK
@@ -39,6 +40,8 @@ func (c *Core) completeControl(op uint8, payload []byte) int {
 	case opClose:
 		c.lose(LostCloseReceived)
 		return ackOK
+	case opSecure:
+		return c.secDeliver(payload)
 	}
 	return ackUnsupported
 }
@@ -69,7 +72,7 @@ func (c *Core) queueSetup() {
 
 // ping implements Ping: an acknowledged message of channel 0.
 func (c *Core) ping() error {
-	if !c.s.isOpenSession() {
+	if !c.s.isOpenSession() || (c.sec.required && !c.sec.keyed) {
 		return ErrNotOpen
 	}
 	if c.ch.ack[0].m != nil {
@@ -93,6 +96,8 @@ func (c *Core) controlFinished(m *txMsg, outcome int) {
 		case isRefusal(outcome):
 			c.setupRefused(outcome)
 		}
+	case ownSecure:
+		c.secFinished(outcome)
 	case ownPing:
 		c.rep.result(Completion{Status: completionStatus(outcome)})
 	case ownPublish:

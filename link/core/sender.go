@@ -55,8 +55,9 @@ func (c *Core) takeAcked(ch int, now uint64) bool {
 	if a.packetSize == 0 {
 		a.packetSize = c.packetSize()
 		c.beforeFirst(a.m, now)
+		c.secTaken(a.m)
 	}
-	end, frag := c.cut(a.m, a.seq, a.nextOffset, a.packetSize)
+	end, frag := c.cut(a.m, a.seq, a.nextOffset, c.cutSize(a.m, a.packetSize))
 	if a.repeating {
 		c.ctr[Retransmits]++
 	}

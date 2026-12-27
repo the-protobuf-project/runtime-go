@@ -51,6 +51,7 @@ const (
 	LostTransportDown
 	LostSetupTimeout
 	LostMTU
+	LostSecurity // the send counter was used up, or the crypto interface failed when a packet was sealed (spec.md section 8.7)
 )
 
 // PeerInfo is what the core knows about the peer (tpp_link_peer_info).

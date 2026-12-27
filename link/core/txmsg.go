@@ -18,6 +18,7 @@ const (
 	ownGrant                // a GRANT of a served call
 	ownRGrant               // an RGRANT of an issued call
 	ownCancel               // the CANCEL of an issued call
+	ownSecure               // a SECURE message of the handshake (spec.md section 10.3)
 )
 
 // txMsg is a message accepted for sending: it lives in a transmit slot, in the

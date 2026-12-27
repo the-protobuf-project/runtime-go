@@ -53,6 +53,10 @@ func (c *Core) unit(b []byte) {
 		c.ctr[DropOversize]++
 		return
 	}
+	if wire.Type(pkt[0]>>4&3) == wire.TypeSealed {
+		c.sealedRx(pkt)
+		return
+	}
 	p, d := wire.Parse(pkt)
 	if d != 0 {
 		c.ctr[d-1]++
@@ -68,7 +72,7 @@ func (c *Core) checkControl(b []byte) wire.DropReason {
 		return wire.DropEmptyFrame
 	case b[0]>>6 != 0:
 		return wire.DropBadFormat
-	case wire.Type(b[0]>>4&3) == wire.TypeSealed:
+	case wire.Type(b[0]>>4&3) == wire.TypeSealed && !c.sec.required:
 		return wire.DropBadType
 	}
 	return 0
@@ -84,6 +88,7 @@ func (c *Core) byState(p *wire.Packet) {
 	case c.s.state == StateHello:
 		c.ctr[DropNotEstablished]++
 		c.hello.sendStray(c.rxNow)
+	case c.plainDropped(p):
 	case p.Type == wire.TypeData:
 		c.onData(&p.Data, c.rxNow)
 	case p.Type == wire.TypeAck:

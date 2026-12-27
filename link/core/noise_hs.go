@@ -78,12 +78,12 @@ func (h *noiseHS) write1(dst, payload []byte) ([]byte, error) {
 	return h.sym.encryptAndHash(dst, payload)
 }
 
-// read1 reads message 1 at the responder and appends the payload to dst.
-func (h *noiseHS) read1(dst, msg []byte) ([]byte, error) {
+// read1 reads message 1 at the responder and returns the payload.
+func (h *noiseHS) read1(msg []byte) ([]byte, error) {
 	if err := h.readE(msg); err != nil {
-		return dst, err
+		return nil, err
 	}
-	return h.sym.decryptAndHash(dst, msg[keyLen:])
+	return h.sym.decryptAndHash(nil, msg[keyLen:])
 }
 
 // write2 appends message 2 (responder) to dst: e, ee, the payload encrypted.
@@ -92,21 +92,21 @@ func (h *noiseHS) write2(dst, payload []byte) ([]byte, error) {
 	if err != nil {
 		return dst, err
 	}
-	if err = h.ee(); err != nil {
-		return dst, err
+	if eerr := h.ee(); eerr != nil {
+		return dst, eerr
 	}
 	return h.sym.encryptAndHash(dst, payload)
 }
 
-// read2 reads message 2 at the initiator and appends the payload to dst.
-func (h *noiseHS) read2(dst, msg []byte) ([]byte, error) {
+// read2 reads message 2 at the initiator and returns the payload.
+func (h *noiseHS) read2(msg []byte) ([]byte, error) {
 	if err := h.readE(msg); err != nil {
-		return dst, err
+		return nil, err
 	}
 	if err := h.ee(); err != nil {
-		return dst, err
+		return nil, err
 	}
-	return h.sym.decryptAndHash(dst, msg[keyLen:])
+	return h.sym.decryptAndHash(nil, msg[keyLen:])
 }
 
 // finish is Split: the key of the initiator's packets goes to initiatorKey and

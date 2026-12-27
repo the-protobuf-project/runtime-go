@@ -1,9 +1,10 @@
 package core
 
-// Counter names one local counter of spec.md section 3.6. There are 35: the 20
-// drop reasons, the 7 refused statuses, HANDLER_BAD_RESULT and 7 others. The
-// drop reasons come first and in the order of wire.DropReason minus one, so the
-// receive path can count a drop with Counter(reason - 1). Counters are local,
+// Counter names one local counter of spec.md section 3.6. There are 39: the 20
+// drop reasons, the 7 refused statuses, HANDLER_BAD_RESULT, 7 others and the 4
+// drop reasons of security, which come last. The first 20 are the drop reasons
+// of every build, in the order of wire.DropReason minus one, so the receive
+// path can count a drop with Counter(reason - 1). Counters are local,
 // start at 0 and are never reset by a session loss.
 type Counter uint8
 
@@ -44,10 +45,16 @@ const (
 	SessionsLost                      // SESSIONS_LOST
 	WouldBlock                        // WOULD_BLOCK
 	CallsExpired                      // CALLS_EXPIRED
+	DropPlain                         // PLAIN: a plain packet that a required side does not process
+	DropNoKeys                        // NO_KEYS: a SEALED packet at a required side that is not keyed
+	DropReplay                        // REPLAY: a SEALED packet whose counter was seen or is below the window
+	DropAuth                          // AUTH: a SEALED packet whose tag failed, or a SECURE message answered AUTH
 )
 
-// NumCounters is the number of counters of a build without security.
-const NumCounters = 35
+// NumCounters is the number of counters: the 35 of every build and the 4 of
+// security (spec.md section 3.6). A side that is not required counts none of
+// the 4.
+const NumCounters = 39
 
 // Counters is a snapshot of every counter, indexed by [Counter].
 type Counters [NumCounters]uint32
@@ -91,6 +98,10 @@ var counterNames = [NumCounters]string{
 	"SESSIONS_LOST",
 	"WOULD_BLOCK",
 	"CALLS_EXPIRED",
+	"PLAIN",
+	"NO_KEYS",
+	"REPLAY",
+	"AUTH",
 }
 
 // String returns the name of the counter as the vector files write it.

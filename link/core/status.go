@@ -32,6 +32,7 @@ const (
 	ackNotOpen
 	ackNoHandler
 	ackMalformed
+	ackAuth // the status of a SECURE message that did not verify (spec.md section 10.3)
 )
 
 // outcomeLost is the outcome of a message whose session was lost.
@@ -59,7 +60,7 @@ func completionStatus(outcome int) Status {
 
 // refusedCounter maps a refusing ACK status to its counter.
 var refusedCounter = [...]Counter{
-	ackBusy: RefusedBusy, ackTooLarge: RefusedTooLarge, ackUnknownID: RefusedUnknownID,
+	ackAuth: DropAuth, ackBusy: RefusedBusy, ackTooLarge: RefusedTooLarge, ackUnknownID: RefusedUnknownID,
 	ackUnsupported: RefusedUnsupported, ackNotOpen: RefusedNotOpen, ackNoHandler: RefusedNoHandler,
 	ackMalformed: RefusedMalformed,
 }

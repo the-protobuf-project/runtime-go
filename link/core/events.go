@@ -6,18 +6,20 @@ type EventCode uint8
 
 // The events. Arg and Arg2 of an [Event] say what each one carries.
 const (
-	EventOpen          EventCode = iota + 1 // Arg: the agreed id count
-	EventLost                               // Arg: a [LostCause]
-	EventCanSend                            // something was freed after a WOULD_BLOCK; no argument
-	EventNamesDiffer                        // no application id is usable
-	EventSchemasDiffer                      // the schema digests differ
-	EventIncompatible                       // no common link version, once per peer nonce
-	EventNoCodec                            // no common codec
-	EventNotOpen                            // ESTABLISHED, never OPEN; Arg: the refused status
-	EventCallCancelled                      // Arg: the call id of a served call the caller cancelled
-	EventCallExpired                        // Arg: the call id of a served call whose deadline passed
-	EventRequestEnd                         // Arg: the call id whose request stream ended
-	EventStreamFailed                       // Arg: the call id; Arg2: the status of spec.md 7.5
+	EventOpen            EventCode = iota + 1 // Arg: the agreed id count
+	EventLost                                 // Arg: a [LostCause]
+	EventCanSend                              // something was freed after a WOULD_BLOCK; no argument
+	EventNamesDiffer                          // no application id is usable
+	EventSchemasDiffer                        // the schema digests differ
+	EventIncompatible                         // no common link version, once per peer nonce
+	EventNoCodec                              // no common codec
+	EventNotOpen                              // ESTABLISHED, never OPEN; Arg: the refused status
+	EventCallCancelled                        // Arg: the call id of a served call the caller cancelled
+	EventCallExpired                          // Arg: the call id of a served call whose deadline passed
+	EventRequestEnd                           // Arg: the call id whose request stream ended
+	EventStreamFailed                         // Arg: the call id; Arg2: the status of spec.md 7.5
+	EventSecurityRefused                      // Arg: the ACK status of the refusal (spec.md sections 8.6, 10.3); a required side only
+	EventSecurityDiffers                      // this side is required and the peer's SECURE bit is 0 (spec.md section 8.2); a required side only
 )
 
 // Event is one event with its arguments.

@@ -70,6 +70,7 @@ func (c *Core) down() {
 // closeLocal closes the session on the application's word (section 8.5).
 func (c *Core) closeLocal(reason int) {
 	existed := c.s.isOpenSession()
+	c.sec.keepSend = existed // the CLOSE is sealed with the send key (spec.md section 8.5)
 	if c.s.state != StateClosed {
 		c.endSession(StateClosed, 0)
 	}
@@ -84,6 +85,10 @@ func (c *Core) establish(now uint64) {
 	c.hello.stopRepeat()
 	c.hello.pending = true
 	c.setupAt = plus(now, c.lim.setupMs)
+	if c.sec.required {
+		c.secEstablished()
+		return
+	}
 	c.queueSetup()
 }
 
@@ -124,6 +129,7 @@ func (c *Core) endSession(next State, cause LostCause) {
 		fresh = c.freshNonce()
 	}
 	c.setupAt = never
+	c.sec.reset()
 	c.s.clearAgreement()
 	if next == StateHello {
 		c.s.myNonce = fresh

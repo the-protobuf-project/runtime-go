@@ -43,6 +43,7 @@ func (c *Core) helloInHello(h *wire.Hello, now uint64) {
 	p.maxPacket, p.maxMessage, p.fragWindow = int(h.MaxPacket), int(h.MaxMessage), int(h.FragWindow)
 	p.reliable, p.streamWindow, p.namesCount = h.Capabilities&1 != 0, int(h.Capabilities>>4), int(h.NamesCount)
 	if h.EchoNonce == c.s.myNonce {
+		c.sec.notePeerHello(h)
 		c.establish(now)
 	} else {
 		c.hello.pending = true

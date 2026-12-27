@@ -99,14 +99,15 @@ func TestNoiseCacophony(t *testing.T) {
 	if err != nil || !bytes.Equal(msg1, unhex(t, m[0].Ciphertext)) {
 		t.Fatalf("message 1: %v\n got %x\nwant %s", err, msg1, m[0].Ciphertext)
 	}
-	if p, err := hr.read1(nil, msg1); err != nil || !bytes.Equal(p, unhex(t, m[0].Payload)) {
+	p, err := hr.read1(msg1)
+	if err != nil || !bytes.Equal(p, unhex(t, m[0].Payload)) {
 		t.Fatalf("message 1 read: %v %x", err, p)
 	}
 	msg2, err := hr.write2(nil, unhex(t, m[1].Payload))
 	if err != nil || !bytes.Equal(msg2, unhex(t, m[1].Ciphertext)) {
 		t.Fatalf("message 2: %v\n got %x\nwant %s", err, msg2, m[1].Ciphertext)
 	}
-	if p, err := hi.read2(nil, msg2); err != nil || !bytes.Equal(p, unhex(t, m[1].Payload)) {
+	if p, err = hi.read2(msg2); err != nil || !bytes.Equal(p, unhex(t, m[1].Payload)) {
 		t.Fatalf("message 2 read: %v %x", err, p)
 	}
 	want := key32(t, e.Hash)

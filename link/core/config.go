@@ -40,6 +40,10 @@ type Config struct {
 	SchemaDigest        uint32   // digest of this side's payload schemas
 	Codecs              []uint8  // codec ids, most preferred first, 1..8
 	StreamWindow        int      // the stream window of spec.md 3.4, 0 = no streaming, at most 15
+	// Security makes this side required (spec.md section 10.2) when it is not
+	// nil: the crypto interface, the key lookup and the key_id of its own
+	// handshakes. A nil Security is an off side. New copies the struct.
+	Security *Security
 }
 
 // NonceSource gives the nonce of each handshake restart (spec.md section 8.1).

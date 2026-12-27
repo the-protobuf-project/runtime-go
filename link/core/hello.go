@@ -53,15 +53,11 @@ func (c *Core) takeHello(now uint64) bool {
 	if !h.pending {
 		return false
 	}
-	caps := uint8(c.lim.streamWindow << 4)
-	if c.bind.reliable {
-		caps |= 1
-	}
 	c.pkt = wire.AppendHello(c.pkt[:0], wire.Hello{
 		Echo: c.s.isOpenSession(), Versions: ownVersion<<4 | ownVersion,
 		MyNonce: c.s.myNonce, EchoNonce: c.s.peerNonce,
 		MaxPacket: uint16(c.lim.maxPacket), MaxMessage: uint16(c.lim.maxMessage),
-		FragWindow: uint8(c.lim.fragWindow), Capabilities: caps, NamesCount: uint16(c.cfg.NamesCount),
+		FragWindow: uint8(c.lim.fragWindow), Capabilities: c.helloCaps(), NamesCount: uint16(c.cfg.NamesCount),
 	})
 	h.pending, h.lastTaken = false, now
 	if h.strayCaused {

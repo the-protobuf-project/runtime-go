@@ -4,6 +4,9 @@ func (c *Core) growScratch() {
 	if n := c.bind.mtu + crcSize + 32; cap(c.pkt) < n {
 		c.pkt, c.body = make([]byte, 0, n), make([]byte, 0, n)
 	}
+	if n := c.bind.mtu + crcSize + sealOverhead + 32; c.sec.required && cap(c.sec.sealBuf) < n {
+		c.sec.sealBuf = make([]byte, 0, n)
+	}
 }
 
 // enter starts a transport entry point: it refuses a call from a callback,

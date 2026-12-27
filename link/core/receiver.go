@@ -43,7 +43,8 @@ func (c *Core) violatesAckReq(d *wire.Data) bool {
 		if !d.AckReq && d.Frag {
 			return true
 		}
-		return first && ((d.Kind <= opPing && !d.AckReq) || (d.Kind == opClose && d.AckReq))
+		return first && ((d.Kind <= opPing && !d.AckReq) || (d.Kind == opClose && d.AckReq) ||
+			(d.Kind == opSecure && c.sec.required && !d.AckReq))
 	}
 	last := wire.KindCancel
 	if c.lim.streamWindow > 0 {
@@ -58,6 +59,9 @@ func (c *Core) answer(a arrived, status int, rx *rxState, release bool) {
 		c.callAbandoned(a.hdr)
 	}
 	c.answered(a, status)
+	if a.channel == 0 && c.sec.required {
+		rx.plainSecure = a.kind == opSecure && !c.rxSealed // the note of spec.md section 3.7
+	}
 	rx.finish(status)
 }
 
@@ -68,6 +72,9 @@ func (c *Core) answered(a arrived, status int) {
 	}
 	if a.channel == 0 && a.kind == opSetup {
 		c.setupAnswered(status)
+	}
+	if a.channel == 0 && a.kind == opSecure && c.sec.required && (status == ackTooLarge || status == ackMalformed) {
+		c.secRefuse(status) // answered at admission: a refusal of a SECURE message (spec.md section 8.6)
 	}
 }
 

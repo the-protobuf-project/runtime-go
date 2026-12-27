@@ -14,6 +14,7 @@ type rxState struct {
 	lastBe               uint8
 	haveBe               bool
 	finalPending         bool
+	plainSecure          bool // the message finished last was a SECURE message that arrived plain (spec.md section 3.7)
 	progressSeq          uint8
 	progressOffset       int
 }
@@ -37,9 +38,11 @@ func (c *Core) takeAck() bool {
 		switch {
 		case r.finalPending:
 			r.finalPending = false
+			c.sec.ackPlain = ch == 0 && r.plainSecure
 			c.pkt = wire.AppendAck(c.pkt[:0], wire.Ack{Channel: uint8(ch), Status: r.lastStatus, Seq: r.expected - 1})
 			return true
 		case r.progressOffset > 0:
+			c.sec.ackPlain = ch == 0 && c.secureSlot(r.progressSeq)
 			c.pkt = wire.AppendAck(c.pkt[:0], wire.Ack{Progress: true, Channel: uint8(ch), Seq: r.progressSeq,
 				Offset: r.progressOffset})
 			r.progressOffset = 0

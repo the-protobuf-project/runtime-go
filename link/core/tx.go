@@ -10,14 +10,19 @@ import (
 // CLOSE, a pending HELLO, then ACKs and DATA of an open session.
 func (c *Core) poll(out []byte, now uint64) int {
 	c.pkt = c.pkt[:0]
-	hello := false
+	hello, closing := false, false
+	c.sec.ackPlain = false
 	switch {
 	case c.takeClose():
+		closing = true
 	case c.takeHello(now):
 		hello = true
 	case c.s.isOpenSession() && (c.takeAck() || c.takeData(now)):
 	default:
 		return 0
+	}
+	if c.sec.required && !hello && !c.secOut(closing) {
+		return 0 // nothing leaves plain: a side with no key sends no other packet (spec.md section 3.7)
 	}
 	if len(c.pkt) > c.bind.usable() {
 		return 0 // does not fit the unit: taken and lost, as the Kotlin core does

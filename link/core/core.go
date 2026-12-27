@@ -20,14 +20,16 @@ type Core struct {
 	hello  helloSender
 	ch     chanLayer
 	calls  callLayer
+	sec    secState // the security state; unused by an off side (spec.md section 10)
 
-	setupAt uint64 // deadline of the setup timeout
-	lastNow uint64 // the latest time seen: time never goes back
-	rxNow   uint64 // the time of the unit being processed
-	split   *wire.Splitter
-	emit    func([]byte, wire.DropReason)
-	pkt     []byte // the packet being built
-	body    []byte // scratch for a message header and payload
+	rxSealed bool   // the packet being processed came out of a SEALED packet
+	setupAt  uint64 // deadline of the setup timeout
+	lastNow  uint64 // the latest time seen: time never goes back
+	rxNow    uint64 // the time of the unit being processed
+	split    *wire.Splitter
+	emit     func([]byte, wire.DropReason)
+	pkt      []byte // the packet being built
+	body     []byte // scratch for a message header and payload
 }
 
 // New builds a link from its settings, the facts of its transport, the source
@@ -41,10 +43,18 @@ func New(cfg Config, facts Facts, nonces NonceSource, l Listener) (*Core, error)
 	if err != nil {
 		return nil, err
 	}
+	if sc := cfg.Security; sc != nil {
+		if sc.Crypto == nil || sc.Keys == nil {
+			return nil, fmt.Errorf("%w: security needs a crypto interface and a key lookup", ErrInvalidArgument)
+		}
+		cp := *sc
+		cfg.Security = &cp
+	}
 	cfg.NamesDigests = append([]uint32(nil), cfg.NamesDigests...)
 	cfg.Codecs = append([]uint8(nil), cfg.Codecs...)
 	c := &Core{cfg: cfg, lim: lim, bind: newBinding(facts), nonces: nonces, setupAt: never}
 	c.rep.l = l
+	c.sec.init(cfg.Security, lim.maxPacket)
 	c.s.txCodec, c.s.rxCodec = -1, -1
 	c.hello.init()
 	c.initChannels()
@@ -96,7 +106,7 @@ func (c *Core) SetMTU(mtu int, nowMs uint64) error {
 	}
 	c.bind.mtu = mtu
 	c.growScratch()
-	if c.largestKept() > c.bind.usable() {
+	if c.largestKept() > c.bind.usable() || (c.sec.required && c.bind.usable() < minProtected) {
 		c.lose(LostMTU)
 	}
 	return nil

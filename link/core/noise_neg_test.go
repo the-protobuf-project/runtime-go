@@ -53,13 +53,13 @@ func TestNoiseEveryChangedByteFails(t *testing.T) {
 	for i := 0; i < keyLen+tagLen; i++ {
 		_, hr, msg1 := noiseSides(t, fixed(t, testEphI), fixed(t, testEphR))
 		msg1[i] ^= 0x80
-		if _, err := hr.read1(nil, msg1); !errors.Is(err, errNoiseAuth) {
+		if _, err := hr.read1(msg1); !errors.Is(err, errNoiseAuth) {
 			t.Fatalf("message 1, byte %d changed: %v", i, err)
 		}
 	}
 	for i := 0; i < keyLen+tagLen; i++ {
 		hi, hr, msg1 := noiseSides(t, fixed(t, testEphI), fixed(t, testEphR))
-		if _, err := hr.read1(nil, msg1); err != nil {
+		if _, err := hr.read1(msg1); err != nil {
 			t.Fatal(err)
 		}
 		msg2, err := hr.write2(nil, nil)
@@ -67,7 +67,7 @@ func TestNoiseEveryChangedByteFails(t *testing.T) {
 			t.Fatal(err)
 		}
 		msg2[i] ^= 1
-		if _, err := hi.read2(nil, msg2); !errors.Is(err, errNoiseAuth) {
+		if _, err := hi.read2(msg2); !errors.Is(err, errNoiseAuth) {
 			t.Fatalf("message 2, byte %d changed: %v", i, err)
 		}
 	}
@@ -84,14 +84,14 @@ func TestNoiseWrongKeyAndWrongPrologue(t *testing.T) {
 		t.Fatal(err)
 	}
 	msg1, _ := hi.write1(nil, nil)
-	if _, err := hr.read1(nil, msg1); !errors.Is(err, errNoiseAuth) {
+	if _, err := hr.read1(msg1); !errors.Is(err, errNoiseAuth) {
 		t.Fatalf("another key: %v", err)
 	}
 	var h3, h4 noiseHS
 	_ = h3.begin(fixed(t, testEphI), testPro, &testPSK)
 	_ = h4.begin(fixed(t, testEphR), append([]byte("x"), testPro...), &testPSK)
 	msg1, _ = h3.write1(nil, nil)
-	if _, err := h4.read1(nil, msg1); !errors.Is(err, errNoiseAuth) {
+	if _, err := h4.read1(msg1); !errors.Is(err, errNoiseAuth) {
 		t.Fatalf("another prologue: %v", err)
 	}
 }
@@ -102,7 +102,7 @@ func TestNoiseAllZeroAndRejectedX25519(t *testing.T) {
 	} {
 		// responder: the DH of message 2 fails after message 1 verified
 		_, hr, msg1 := noiseSides(t, fixed(t, testEphI), &fixedCrypto{Crypto: wrap(baseCrypto(t)), real: baseCrypto(t), keys: [][keyLen]byte{testEphR}})
-		if _, err := hr.read1(nil, msg1); err != nil {
+		if _, err := hr.read1(msg1); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := hr.write2(nil, nil); !errors.Is(err, errNoiseAuth) {
@@ -110,14 +110,14 @@ func TestNoiseAllZeroAndRejectedX25519(t *testing.T) {
 		}
 		// initiator: message 2 from a good responder, a library that fails to reject
 		hi, hr2, m1 := noiseSides(t, &fixedCrypto{Crypto: wrap(baseCrypto(t)), real: baseCrypto(t), keys: [][keyLen]byte{testEphI}}, fixed(t, testEphR))
-		if _, err := hr2.read1(nil, m1); err != nil {
+		if _, err := hr2.read1(m1); err != nil {
 			t.Fatal(err)
 		}
 		m2, err := hr2.write2(nil, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := hi.read2(nil, m2); !errors.Is(err, errNoiseAuth) {
+		if _, err := hi.read2(m2); !errors.Is(err, errNoiseAuth) {
 			t.Errorf("%s at the initiator: %v", name, err)
 		}
 	}
@@ -134,18 +134,18 @@ func TestNoiseFaultAtEveryCall(t *testing.T) {
 			fr.failAt = at
 		}
 		var hi, hr noiseHS
-		if err = hi.begin(fi, testPro, &testPSK); err != nil {
-			return fi.failed, err
+		if berr := hi.begin(fi, testPro, &testPSK); berr != nil {
+			return fi.failed, berr
 		}
-		if err = hr.begin(fr, testPro, &testPSK); err != nil {
-			return fr.failed, err
+		if berr := hr.begin(fr, testPro, &testPSK); berr != nil {
+			return fr.failed, berr
 		}
 		msg1, err := hi.write1(nil, nil)
 		if err != nil {
 			return fi.failed, err
 		}
 		if side == 1 {
-			if _, err = hr.read1(nil, msg1); err == nil {
+			if _, err = hr.read1(msg1); err == nil {
 				if _, err = hr.write2(nil, nil); err == nil {
 					var a, b [keyLen]byte
 					err = hr.finish(&a, &b)
@@ -153,9 +153,9 @@ func TestNoiseFaultAtEveryCall(t *testing.T) {
 			}
 			return fr.failed, err
 		}
-		_, _ = hr.read1(nil, msg1)
+		_, _ = hr.read1(msg1)
 		msg2, _ := hr.write2(nil, nil)
-		_, err = hi.read2(nil, msg2)
+		_, err = hi.read2(msg2)
 		if err == nil {
 			var a, b [keyLen]byte
 			err = hi.finish(&a, &b)

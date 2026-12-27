@@ -41,7 +41,7 @@ func (c *Core) takeBE(ch int) bool {
 	if m.bePacket == 0 {
 		m.bePacket = c.packetSize()
 	}
-	end, _ := c.cut(m, m.beSeq, m.beOffset, m.bePacket)
+	end, _ := c.cut(m, m.beSeq, m.beOffset, c.cutSize(m, m.bePacket))
 	m.beOffset = end
 	if end >= len(m.payload) {
 		b.head = m.next
@@ -60,7 +60,10 @@ func (c *Core) queueClose(reason int) {
 	c.ch.closeSeq = c.ch.be[0].takeSeq()
 }
 
-func (c *Core) discardClose() { c.ch.closeQueued = false }
+func (c *Core) discardClose() {
+	c.ch.closeQueued = false
+	c.sec.dropClose()
+}
 
 // takeClose builds the queued CLOSE into c.pkt.
 func (c *Core) takeClose() bool {
