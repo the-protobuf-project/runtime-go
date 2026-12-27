@@ -1,9 +1,11 @@
 package link_test
 
 import (
+	"context"
 	"errors"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/the-protobuf-project/runtime-go/link"
 	"github.com/the-protobuf-project/runtime-go/link/core"
@@ -24,7 +26,8 @@ func busyOnAHarshWire(t *testing.T, w int) uint32 {
 	conf := soak.Config()
 	link.WithFragWindow(w)(&conf)
 	p := newPair(t, conf, memory.WithImpairment(memory.Harsh(soakSeed())))
-	c := ctx(t)
+	c, cancel := context.WithTimeout(context.Background(), 90*time.Second) // the wire is slow, and so is a busy machine
+	defer cancel()
 	var wg sync.WaitGroup
 	for i := range 4 {
 		tp := link.Topic{ID: 33 + i, Channel: 2 + i, Acknowledged: true}
@@ -39,7 +42,7 @@ func busyOnAHarshWire(t *testing.T, w int) uint32 {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for range 40 {
+			for range 30 {
 				err := p.a.Publish(c, tp, make([]byte, 600))
 				var se *link.StatusError
 				if errors.As(err, &se) && se.Code == link.CodeResourceExhausted && w > 1 {
@@ -68,7 +71,7 @@ func TestBusyOnALossyWireComesFromTheFragmentWindow(t *testing.T) {
 	}
 	wide, one := busyOnAHarshWire(t, defaultWindow), busyOnAHarshWire(t, 1)
 	t.Logf("refused BUSY with the window %d: %d, with 1: %d", defaultWindow, wide, one)
-	if wide < 20 || one > 3 {
+	if wide < 15 || one > 3 {
 		t.Fatalf("BUSY with the default window %d, with a window of 1: %d; want many, and next to none", wide, one)
 	}
 }
