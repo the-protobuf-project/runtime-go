@@ -27,3 +27,18 @@ else
 	sha256sum *.linkvec >SHA256SUMS
 fi
 echo "copied $(ls -1 *.linkvec | wc -l | tr -d ' ') files into $dest"
+
+# vectors/pending holds files that no runner of the 16-file checks reads (the MQTT
+# function cases); its copy and its own checksum list stay in a subfolder.
+if [ -d "$1/vectors/pending" ]; then
+	rm -rf "$dest/pending"
+	mkdir -p "$dest/pending"
+	cp "$1"/vectors/pending/*.linkvec "$dest/pending"/
+	cd "$dest/pending"
+	if command -v shasum >/dev/null 2>&1; then
+		shasum -a 256 *.linkvec >SHA256SUMS
+	else
+		sha256sum *.linkvec >SHA256SUMS
+	fi
+	echo "copied $(ls -1 *.linkvec | wc -l | tr -d ' ') pending file into $dest/pending"
+fi
