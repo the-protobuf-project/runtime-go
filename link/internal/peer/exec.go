@@ -14,6 +14,9 @@ var counterOrder = [...]core.Counter{
 
 func countersLine(c *core.Core) string {
 	s := "counters"
+	if c == nil {
+		return s + " 0 0 0 0 0 0 0 0 0 0"
+	}
 	for _, n := range counterOrder {
 		s += " " + strconv.FormatUint(uint64(c.Counter(n)), 10)
 	}
