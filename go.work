@@ -12,6 +12,7 @@ use (
 	./grpc
 	./interfaces
 	./link
+	./link/examples
 	./network
 	./observability
 	./rfc
