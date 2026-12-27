@@ -23,7 +23,7 @@ func ExampleConnect() {
 	if err != nil {
 		return
 	}
-	defer b.Close()
+	_ = b.Close()
 }
 
 // A test that has no link drives the ends as transports: the wire loses nothing

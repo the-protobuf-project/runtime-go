@@ -15,7 +15,7 @@ func ExampleConnect() {
 	if err != nil {
 		return
 	}
-	defer l.Close()
+	_ = l.Close()
 }
 
 // A program that opened the port for its own reasons lends it to Link.
@@ -30,5 +30,5 @@ func ExampleUse() {
 	if err != nil {
 		return
 	}
-	defer l.Close()
+	_ = l.Close()
 }

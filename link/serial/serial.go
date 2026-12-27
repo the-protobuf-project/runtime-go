@@ -73,8 +73,8 @@ func Connect(ctx context.Context, path string, cfg link.Config, opts ...Option) 
 	if err != nil {
 		return nil, err
 	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
+	if cerr := ctx.Err(); cerr != nil {
+		return nil, cerr
 	}
 	t, err := openPort(path, o)
 	if err != nil {

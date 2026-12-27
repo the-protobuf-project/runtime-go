@@ -15,12 +15,13 @@ func ExampleConnect() {
 	if err != nil {
 		return
 	}
-	defer l.Close()
+	_ = l.Close()
 }
 
 // A program that made its own socket lends it to Link and keeps it.
 func ExampleUse() {
-	conn, err := net.Dial("udp", "192.0.2.7:4000")
+	var d net.Dialer
+	conn, err := d.DialContext(context.Background(), "udp", "192.0.2.7:4000")
 	if err != nil {
 		return
 	}
@@ -29,7 +30,7 @@ func ExampleUse() {
 	if err != nil {
 		return
 	}
-	defer l.Close()
+	_ = l.Close()
 }
 
 // A backend that devices send to gets one link for each device.

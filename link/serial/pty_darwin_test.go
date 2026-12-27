@@ -23,6 +23,8 @@ func openPty(t *testing.T) (master int, slave string) {
 		t.Fatal(err)
 	}
 	var name [128]byte
+	// x/sys has no wrapper that returns the name of TIOCPTYGNAME: a raw ioctl it is.
+	//nolint:staticcheck
 	if _, _, e := unix.Syscall(unix.SYS_IOCTL, uintptr(fd), unix.TIOCPTYGNAME, uintptr(unsafe.Pointer(&name[0]))); e != 0 {
 		t.Fatal(e)
 	}

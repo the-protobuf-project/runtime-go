@@ -25,8 +25,8 @@ func TestUseBorrowsTheFileAndChangesNothing(t *testing.T) {
 	rc, _ := f.SyscallConn()
 	// The caller sets the line up; Use takes it as it is.
 	rc.Control(func(fd uintptr) {
-		if err := setRaw(int(fd), 9600, false); err != nil {
-			t.Fatal(err)
+		if rerr := setRaw(int(fd), 9600, false); rerr != nil {
+			t.Fatal(rerr)
 		}
 	})
 	var before, after *unix.Termios
@@ -64,7 +64,7 @@ func TestUseBorrowsTheFileAndChangesNothing(t *testing.T) {
 	if *before != *after || flBefore != flAfter {
 		t.Fatalf("Use changed the line: termios %+v -> %+v, flags %#x -> %#x", before, after, flBefore, flAfter)
 	}
-	if _, err := f.Write([]byte("still mine")); err != nil {
+	if _, err := f.WriteString("still mine"); err != nil {
 		t.Fatalf("the file after Close: %v", err)
 	}
 	if got := fromMaster(t, master, 10); string(got) != "still mine" {

@@ -18,9 +18,9 @@ func openPort(path string, o options) (transport.Transport, error) {
 	if err != nil {
 		return nil, &os.PathError{Op: "open", Path: path, Err: err}
 	}
-	if err := setRaw(fd, o.baud, o.hwflow); err != nil {
+	if rerr := setRaw(fd, o.baud, o.hwflow); rerr != nil {
 		_ = unix.Close(fd)
-		return nil, fmt.Errorf("link/serial: %s: %w", path, err)
+		return nil, fmt.Errorf("link/serial: %s: %w", path, rerr)
 	}
 	_ = unix.IoctlSetInt(fd, unix.TIOCEXCL, 0) // keep other programs off the line; a pty may refuse
 	p, err := newPort(fd, nil, o.mtu)

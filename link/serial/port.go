@@ -48,8 +48,8 @@ func newPort(fd int, file *os.File, mtu int) (*port, error) {
 	for _, f := range p {
 		unix.CloseOnExec(f)
 		if err := unix.SetNonblock(f, true); err != nil {
-			unix.Close(p[0])
-			unix.Close(p[1])
+			_ = unix.Close(p[0])
+			_ = unix.Close(p[1])
 			return nil, err
 		}
 	}
@@ -89,8 +89,8 @@ func (p *port) Send(ctx context.Context, unit []byte) error {
 			unit = unit[n:]
 		case errors.Is(err, unix.EINTR):
 		case errors.Is(err, unix.EAGAIN):
-			if err := p.await(ctx); err != nil {
-				return err
+			if werr := p.await(ctx); werr != nil {
+				return werr
 			}
 		default:
 			return err
@@ -129,8 +129,8 @@ func (p *port) Close() error {
 		if p.file == nil {
 			err = unix.Close(p.fd)
 		}
-		unix.Close(p.wakeR)
-		unix.Close(p.wakeW)
+		_ = unix.Close(p.wakeR)
+		_ = unix.Close(p.wakeW)
 	})
 	return err
 }

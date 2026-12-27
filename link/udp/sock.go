@@ -60,7 +60,7 @@ func (s *sock) Send(ctx context.Context, unit []byte) error {
 	}
 	if dl, ok := ctx.Deadline(); ok {
 		_ = s.conn.SetWriteDeadline(dl)
-		defer s.conn.SetWriteDeadline(time.Time{})
+		defer func() { _ = s.conn.SetWriteDeadline(time.Time{}) }()
 	}
 	if _, err := s.conn.Write(unit); err != nil && !refused(err) {
 		select {
