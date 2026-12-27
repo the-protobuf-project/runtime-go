@@ -23,12 +23,13 @@ func (l *link) retry() {
 	if len(l.waiting) == 0 {
 		return
 	}
-	held, heldByCall := map[int]bool{}, map[int]bool{}
+	held, heldByCall, noCredit := map[int]bool{}, map[int]bool{}, map[streamKey]bool{}
 	kept := l.waiting[:0]
 	for _, o := range l.waiting {
+		k, keyed := o.stream()
 		switch {
 		case o.gone:
-		case held[o.lane()] || (o.kind != opReply && heldByCall[o.lane()]):
+		case held[o.lane()] || (o.kind != opReply && heldByCall[o.lane()]) || (keyed && noCredit[k]):
 			o.blocked = true
 			kept = append(kept, o)
 		case o.parked:
@@ -36,9 +37,12 @@ func (l *link) retry() {
 			kept = append(kept, o)
 		case l.attempt(o):
 		default:
-			if o.kind == opCall {
+			switch {
+			case o.noCredit:
+				noCredit[k] = true
+			case o.kind == opCall:
 				heldByCall[o.lane()] = true
-			} else {
+			default:
 				held[o.lane()] = true
 			}
 			kept = append(kept, o)
@@ -57,6 +61,7 @@ func (l *link) attempt(o *op) bool {
 		return true
 	case errors.Is(err, core.ErrWouldBlock):
 		o.blocked = true
+		o.noCredit = l.lacksCredit(o)
 		return false
 	case o.kind == opReply && errors.Is(err, core.ErrTooLarge) && len(o.payload) > 0:
 		o.status, o.payload = int(core.StatusInternal), nil
@@ -72,6 +77,16 @@ func (l *link) attempt(o *op) bool {
 		o.finish(nil, err)
 	}
 	return true
+}
+
+// lacksCredit is true when an ITEM or an RITEM was refused for want of credit.
+// Only a grant of the peer frees it, so it holds the later sends of its own call
+// and no other: a stream that waits for credit must not hold the streams that
+// share its channel (spec.md 7.7: two applications that wait to send before they
+// consume block each other, but two streams are not one application).
+func (l *link) lacksCredit(o *op) bool {
+	k, ok := o.stream()
+	return ok && (o.kind == opItem || o.kind == opRItem) && !l.c.HasCredit(k.side(), k.id)
 }
 
 // unpark lets the replies that the core refused as NOT_OPEN try again.

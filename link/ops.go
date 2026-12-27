@@ -42,6 +42,7 @@ type op struct {
 
 	callID   int
 	blocked  bool // refused for now (WOULD_BLOCK)
+	noCredit bool // refused for want of credit of its stream, not of the channel
 	parked   bool // a reply refused as NOT_OPEN, kept until OPEN
 	gone     bool // its caller gave up
 	finished bool
@@ -49,6 +50,32 @@ type op struct {
 
 func newOp(kind opKind, channel, id int, payload []byte) *op {
 	return &op{kind: kind, channel: channel, id: id, payload: payload, done: make(chan result, 1)}
+}
+
+// streamKey names the call that a send of a stream belongs to at its own side:
+// the issued call of an ITEM or an END, the served call of an RITEM or a REPLY.
+type streamKey struct {
+	callee bool
+	id     int
+}
+
+// side is the end of the call that the key names.
+func (k streamKey) side() core.Side {
+	if k.callee {
+		return core.Callee
+	}
+	return core.Caller
+}
+
+// stream is the call that the op belongs to, for the kinds that are ordered by it.
+func (o *op) stream() (streamKey, bool) {
+	switch o.kind {
+	case opItem, opEnd:
+		return streamKey{false, o.id}, true
+	case opRItem, opReply:
+		return streamKey{true, o.id}, true
+	}
+	return streamKey{}, false
 }
 
 // lane is the queue that keeps the order of this op: its channel.
