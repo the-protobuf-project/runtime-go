@@ -24,6 +24,7 @@ type Stream struct {
 	cancel  context.CancelFunc
 	sealed  atomic.Bool // CloseSend was called
 
+	dropped  bool   // the caller ended the call: items not yet taken are dropped; read after done is closed
 	finished bool   // owner only
 	err      error  // the final status; read after done is closed
 	payload  []byte // the REPLY; read after done is closed
@@ -78,6 +79,7 @@ func (l *link) cancelStream(s *Stream, err error) {
 		delete(l.calls, s.callID)
 		_ = l.c.Cancel(s.callID, l.now())
 	}
+	s.dropped = true
 	s.complete(err, nil)
 }
 
@@ -133,8 +135,17 @@ func (s *Stream) sent(err error) error {
 
 // Recv decodes the next RITEM into dest and consumes it. It returns [io.EOF]
 // when the call ended with status OK and a [*StatusError] for any other status,
-// after the items that arrived before it.
+// after the items that arrived before it. A call that the caller ended (its
+// context ended, or Close) is different: Recv returns its error at once and the
+// items not yet taken are dropped, because nobody asked for them any more.
 func (s *Stream) Recv(ctx context.Context, dest any) error {
+	select {
+	case <-s.done:
+		if s.dropped {
+			return s.err
+		}
+	default:
+	}
 	select {
 	case b := <-s.items:
 		return s.take(b, dest)
@@ -144,6 +155,9 @@ func (s *Stream) Recv(ctx context.Context, dest any) error {
 	case b := <-s.items:
 		return s.take(b, dest)
 	case <-s.done:
+		if s.dropped {
+			return s.err
+		}
 		select {
 		case b := <-s.items:
 			return s.take(b, dest)

@@ -93,7 +93,7 @@ func ServeClientStream[Q, R any](l, m, func(ctx, in *Receiver[Q]) (R, error)) (s
 func ServeBidiStream[Q, R any](l, m, func(ctx, in *Receiver[Q], out *Sender[R]) error) (stop func(), err error)
 ```
 
-`Recv` returns `io.EOF` after a status OK END and a `*StatusError` for any other status. Credit is the window of spec 7.7: `Send`
+`Recv` returns `io.EOF` after a status OK END and a `*StatusError` for any other status, after the items that arrived before the END; a call that the caller ended (its context, `Close`) returns its error at once and the items not yet taken are dropped. Credit is the window of spec 7.7: `Send`
 waits while the peer has no room; `Recv` calls `consume` after it returned the item, so a reader that stops reading stops the writer;
 nothing is buffered beyond the window `W` on either side. `Config.StreamWindow` is `W` (1..15; default 4; `NoStreaming` is 0 and a
 stream call then fails with `ErrUnsupported`). `All` is the iterator form, with the error as the last pair. The fit with the
