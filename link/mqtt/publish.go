@@ -2,6 +2,7 @@ package mqtt
 
 import (
 	"context"
+	"errors"
 
 	"github.com/eclipse/paho.golang/paho"
 )
@@ -42,7 +43,7 @@ func (c *conn) publish(ctx context.Context, topic string, unit []byte) error {
 	}
 	p := &paho.Publish{QoS: 1, Topic: topic, Payload: append([]byte(nil), unit...)}
 	if _, err := c.cl.PublishWithOptions(ctx, p, paho.PublishOptions{Method: paho.PublishMethod_AsyncSend}); err != nil {
-		if err != paho.ErrNetworkErrorAfterStored {
+		if !errors.Is(err, paho.ErrNetworkErrorAfterStored) {
 			<-c.sem // the packet never entered the session, so no PUBACK will free its place
 		}
 		c.end(noReason, err)

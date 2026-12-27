@@ -77,30 +77,43 @@ func unavailable(err error) bool {
 	return errors.Is(err, &link.StatusError{Code: link.CodeUnavailable})
 }
 
-// deviceAndHost connects a device behind its own relay and a host direct to the
-// broker, and waits for the first session.
-func deviceAndHost(t *testing.T, b *broker, id string, dopts ...mqtt.Option) (d, h link.Link, ds *side) {
+// ends are a device and a host over one broker, each behind a relay of its own.
+type ends struct {
+	d, h   link.Link
+	host   *mqtt.Host
+	ds, hs *side
+}
+
+// openEnds connects a device and a host, and waits for the first session.
+func openEnds(t *testing.T, b *broker, id string, dopts, hopts []mqtt.Option) *ends {
 	t.Helper()
-	ds = newSide(t, b)
-	hs, err := mqtt.Listen(bg, cfg(), fast(b)...)
-	if err != nil {
+	e := &ends{ds: newSide(t, b), hs: newSide(t, b)}
+	var err error
+	if e.host, err = mqtt.Listen(bg, cfg(), e.hs.opts(hopts...)...); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = hs.Close() })
-	if d, err = mqtt.Connect(bg, cfg(), ds.opts(append(dopts, mqtt.WithDeviceID(id))...)...); err != nil {
+	t.Cleanup(func() { _ = e.host.Close() })
+	if e.d, err = mqtt.Connect(bg, cfg(), e.ds.opts(append(dopts, mqtt.WithDeviceID(id))...)...); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = d.Close() })
+	t.Cleanup(func() { _ = e.d.Close() })
 	c, cancel := context.WithTimeout(bg, 20*time.Second)
 	defer cancel()
-	if h, _, err = hs.Accept(c); err != nil {
+	if e.h, _, err = e.host.Accept(c); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = h.Close() })
-	for _, l := range []link.Link{d, h} {
+	t.Cleanup(func() { _ = e.h.Close() })
+	for _, l := range []link.Link{e.d, e.h} {
 		if err := l.WaitOpen(c); err != nil {
 			t.Fatal(err)
 		}
 	}
-	return d, h, ds
+	return e
+}
+
+// deviceAndHost is openEnds with the options of the device only.
+func deviceAndHost(t *testing.T, b *broker, id string, dopts ...mqtt.Option) (d, h link.Link, ds *side) {
+	t.Helper()
+	e := openEnds(t, b, id, dopts, nil)
+	return e.d, e.h, e.ds
 }

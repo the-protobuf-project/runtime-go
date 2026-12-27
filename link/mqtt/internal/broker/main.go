@@ -18,7 +18,6 @@ import (
 	"time"
 
 	mqtt "github.com/mochi-mqtt/server/v2"
-	"github.com/mochi-mqtt/server/v2/hooks/auth"
 	"github.com/mochi-mqtt/server/v2/listeners"
 	"github.com/mochi-mqtt/server/v2/packets"
 )
@@ -26,19 +25,35 @@ import (
 // hook is the behaviour that the flags ask for.
 type hook struct {
 	mqtt.HookBase
-	srv      *mqtt.Server
-	denySub  string
-	denyPub  string
-	dropEach int64
-	dupEach  int64
-	n        atomic.Int64
+	srv       *mqtt.Server
+	denySub   string
+	denyPub   string
+	dropEach  int64
+	dupEach   int64
+	maxPacket uint32
+	n         atomic.Int64
 }
 
 func (h *hook) ID() string { return "link-test" }
 
 func (h *hook) Provides(b byte) bool {
-	return b == mqtt.OnACLCheck || b == mqtt.OnSelectSubscribers || b == mqtt.OnPublished || b == mqtt.OnSessionEstablished
+	return b == mqtt.OnACLCheck || b == mqtt.OnSelectSubscribers || b == mqtt.OnPublished || b == mqtt.OnSessionEstablished ||
+		b == mqtt.OnConnectAuthenticate || b == mqtt.OnPacketEncode
 }
+
+// OnPacketEncode puts the Maximum Packet Size into the CONNACK: mochi-mqtt
+// enforces the limit but does not advertise it.
+func (h *hook) OnPacketEncode(_ *mqtt.Client, pk packets.Packet) packets.Packet {
+	if pk.FixedHeader.Type == packets.Connack && h.maxPacket > 0 {
+		pk.Properties.MaximumPacketSize = h.maxPacket
+	}
+	return pk
+}
+
+// OnConnectAuthenticate lets every client in: the tests are on the loopback address.
+// The allow-all hook of mochi is not used because any hook that allows wins in
+// OnACLCheck, and this one has to refuse.
+func (h *hook) OnConnectAuthenticate(*mqtt.Client, packets.Packet) bool { return true }
 
 // OnSessionEstablished turns off the send quota that mochi-mqtt 2.7.9 keeps for
 // the Receive Maximum of a client: it queues a PUBLISH above the quota and then
@@ -99,8 +114,7 @@ func main() {
 	}
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := mqtt.New(&mqtt.Options{InlineClient: true, Capabilities: caps, Logger: quiet})
-	_ = srv.AddHook(new(auth.AllowHook), nil)
-	_ = srv.AddHook(&hook{srv: srv, denySub: *denySub, denyPub: *denyPub, dropEach: *drop, dupEach: *dup}, nil)
+	_ = srv.AddHook(&hook{srv: srv, denySub: *denySub, denyPub: *denyPub, dropEach: *drop, dupEach: *dup, maxPacket: uint32(*maxPacket)}, nil)
 	tcp := listeners.NewTCP(listeners.Config{ID: "tcp", Address: *addr})
 	if err := srv.AddListener(tcp); err != nil {
 		fmt.Fprintln(os.Stderr, err)

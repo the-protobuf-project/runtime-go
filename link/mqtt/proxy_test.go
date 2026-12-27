@@ -21,7 +21,8 @@ type proxy struct {
 // newProxy relays to target (host:port); tap may be nil.
 func newProxy(t *testing.T, target string, tap func(conn int, toBroker bool, data []byte)) *proxy {
 	t.Helper()
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	var lc net.ListenConfig
+	ln, err := lc.Listen(bg, "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,7 +41,8 @@ func (p *proxy) accept() {
 		if err != nil {
 			return
 		}
-		s, err := net.Dial("tcp", p.target)
+		var d net.Dialer
+		s, err := d.DialContext(bg, "tcp", p.target)
 		if err != nil {
 			_ = c.Close()
 			continue
@@ -84,4 +86,10 @@ func (p *proxy) Cut() {
 	for _, c := range conns {
 		_ = c.Close()
 	}
+}
+
+// dialTCP opens a connection to a broker for a client of the test.
+func dialTCP(addr string) (net.Conn, error) {
+	var d net.Dialer
+	return d.DialContext(bg, "tcp", addr)
 }

@@ -39,7 +39,7 @@ func brokerBinary(t *testing.T) string {
 			return
 		}
 		buildDir = dir
-		cmd := exec.Command("go", "build", "-o", filepath.Join(dir, "broker"), ".")
+		cmd := exec.CommandContext(bg, "go", "build", "-o", filepath.Join(dir, "broker"), ".")
 		cmd.Dir = "internal/broker"
 		cmd.Env = append(os.Environ(), "GOWORK=off", "GOPROXY=off", "GOFLAGS=-mod=mod")
 		if out, err := cmd.CombinedOutput(); err != nil {
@@ -71,7 +71,7 @@ func startBroker(t *testing.T, flags ...string) *broker {
 
 func (b *broker) run() {
 	b.t.Helper()
-	cmd := exec.Command(brokerBinary(b.t), append([]string{"-addr", b.addr}, b.flags...)...)
+	cmd := exec.CommandContext(bg, brokerBinary(b.t), append([]string{"-addr", b.addr}, b.flags...)...)
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		b.t.Fatal(err)

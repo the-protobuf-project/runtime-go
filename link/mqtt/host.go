@@ -44,8 +44,8 @@ func Listen(ctx context.Context, cfg link.Config, opts ...Option) (*Host, error)
 	if err != nil {
 		return nil, err
 	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
+	if cerr := ctx.Err(); cerr != nil {
+		return nil, cerr
 	}
 	h, err := newHub(o, false)
 	if err != nil {

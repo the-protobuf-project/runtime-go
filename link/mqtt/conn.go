@@ -155,8 +155,8 @@ func (c *conn) check(ctx context.Context, ca *paho.Connack) error {
 	if qos < maxQoSOfTheBinding {
 		return c.h.refusedWith(0, fmt.Errorf("link/mqtt: the broker has no QoS 1 (Maximum QoS %d)", qos))
 	}
-	if err := c.subscribe(ctx); err != nil {
-		return err
+	if serr := c.subscribe(ctx); serr != nil {
+		return serr
 	}
 	u, err := UnitSize(c.h.o.unitSize, mps, c.h.topicLen(), 1)
 	if err != nil {

@@ -11,7 +11,6 @@ import (
 type wire struct {
 	mu       sync.Mutex
 	buf      map[[2]int][]byte
-	conns    int
 	Connects []connectInfo
 	Subs     []subInfo
 	Pubs     []pubInfo // PUBLISH packets that clients sent

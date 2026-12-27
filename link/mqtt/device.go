@@ -21,8 +21,8 @@ func Connect(ctx context.Context, cfg link.Config, opts ...Option) (link.Link, e
 	if err != nil {
 		return nil, err
 	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
+	if cerr := ctx.Err(); cerr != nil {
+		return nil, cerr
 	}
 	h, err := newHub(o, true)
 	if err != nil {
