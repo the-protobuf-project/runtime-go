@@ -29,8 +29,8 @@ func TestAStreamWithoutCreditDoesNotHoldAnotherStreamOfItsChannel(t *testing.T) 
 	}
 	defer stopB()
 	stopA, err := link.ServeBidiStream(p.a, second, func(c context.Context, _ *link.Receiver[item], out *link.Sender[item]) error {
-		if err := out.Send(c, item{7}); err != nil {
-			return err
+		if serr := out.Send(c, item{7}); serr != nil {
+			return serr
 		}
 		<-hold
 		return nil
@@ -47,8 +47,8 @@ func TestAStreamWithoutCreditDoesNotHoldAnotherStreamOfItsChannel(t *testing.T) 
 	blocked := make(chan error, 1)
 	go func() {
 		for i := 0; ; i++ { // the fifth item has no credit: the window is 4
-			if err := s1.Send(ctx(t), item{i}); err != nil {
-				blocked <- err
+			if serr := s1.Send(ctx(t), item{i}); serr != nil {
+				blocked <- serr
 				return
 			}
 		}
