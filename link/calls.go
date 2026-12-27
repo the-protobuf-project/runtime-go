@@ -36,7 +36,8 @@ func (l *link) Subscribe(ctx context.Context, t Topic) (<-chan Message, error) {
 			return offerFull
 		}
 	}
-	if err := l.subscribeWith(ctx, t, offer, func() { close(ch) }); err != nil {
+	room := func() bool { return len(ch) < cap(ch) }
+	if err := l.subscribeWith(ctx, t, offer, room, func() { close(ch) }); err != nil {
 		return nil, err
 	}
 	return ch, nil

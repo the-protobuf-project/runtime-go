@@ -25,7 +25,7 @@ type Handler func(ctx context.Context, req Request) (response any, err error)
 // typedLink is what the typed functions use of the implementation to decode on
 // the owner, which a foreign [Link] does not offer.
 type typedLink interface {
-	subscribeWith(ctx context.Context, t Topic, offer func(Message) offerResult, end func()) error
+	subscribeWith(ctx context.Context, t Topic, offer func(Message) offerResult, room func() bool, end func()) error
 	bufferSize() int
 }
 
@@ -38,7 +38,8 @@ func Publish[T any](ctx context.Context, l Link, t Topic, v T) error {
 // ends. A message that fails to decode as T is skipped, not delivered as a zero
 // value, and answered MALFORMED when no other subscriber of the topic took it
 // (spec.md 7.3); use the untyped [Link.Subscribe] to see those. A full channel
-// answers BUSY: the publisher sends an acknowledged message again.
+// answers BUSY: the publisher sends an acknowledged message again. Several
+// subscribers of one topic each get every message; see [Link.Subscribe].
 func Subscribe[T any](ctx context.Context, l Link, t Topic) (<-chan T, error) {
 	tl, ok := l.(typedLink)
 	if !ok {
@@ -57,7 +58,8 @@ func Subscribe[T any](ctx context.Context, l Link, t Topic) (<-chan T, error) {
 			return offerFull
 		}
 	}
-	if err := tl.subscribeWith(ctx, t, offer, func() { close(ch) }); err != nil {
+	room := func() bool { return len(ch) < cap(ch) }
+	if err := tl.subscribeWith(ctx, t, offer, room, func() { close(ch) }); err != nil {
 		return nil, err
 	}
 	return ch, nil

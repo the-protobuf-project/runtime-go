@@ -49,7 +49,11 @@ type Link interface {
 ```
 
 The untyped methods carry bytes already encoded by the caller's codec; the typed functions below encode and decode and are what
-generated code uses. `Subscribe` returns a channel closed when `ctx` ends or the link closes, as `streams` does.
+generated code uses. `Subscribe` returns a channel closed when `ctx` ends or the link closes, as `streams` does. Each call gets a channel of its own and every
+subscriber of a topic gets every message (the Kotlin layer does the same; the C and C++ layers keep one handler for each topic and a later
+one replaces the first). An acknowledged message goes to all subscribers or to none: a subscriber that has no room answers BUSY for
+everybody, the publisher sends it again, so the slowest subscriber delays it for all and none loses it or gets it twice. A best-effort
+message is lost only by the subscriber that is full.
 
 ## Typed functions
 

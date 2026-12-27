@@ -56,7 +56,8 @@ the caller is a second guard and both end in the same result (the call is comple
 
 Subscriptions have a queue of `SubscribeBuffer` (16). The owner's non-blocking send fails when it is full: the listener returns BUSY and
 the core answers BUSY or refuses the message (spec 7.2; counter REFUSED_BUSY), so a slow subscriber costs the sender's resends and
-never the owner's time. Stream items: `Recv` calls `Consume` after the program took the item, so credit returns only when the program
+never the owner's time. With several subscribers of one topic the owner asks each for room first: an acknowledged message is offered to
+none when any is full (BUSY, sent again to all, so none loses it or gets it twice), a best-effort one to each that has room. Stream items: `Recv` calls `Consume` after the program took the item, so credit returns only when the program
 is ready; `Send` waits for credit in the lane. There is no unbounded queue anywhere on the receive path.
 
 ## Session loss

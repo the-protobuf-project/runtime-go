@@ -55,7 +55,12 @@ type Link interface {
 	// Subscribe returns a channel of the publishes of t, closed when ctx ends.
 	// Link has no subscribe message in v1: the subscription is local, and a
 	// publish with no subscriber is answered NO_HANDLER. A full channel answers
-	// BUSY, so the publisher sends it again.
+	// BUSY, so the publisher sends it again. Each call gets a channel of its own
+	// and every subscriber of a topic gets every message, as the collectors of the
+	// Kotlin layer do (the C and C++ layers keep one handler for each topic). An
+	// acknowledged message goes to all subscribers or to none: one that is full
+	// answers BUSY for everybody, so the slowest delays it for all and none loses
+	// it or gets it twice. A best-effort message is lost only by a full subscriber.
 	Subscribe(ctx context.Context, t Topic) (<-chan Message, error)
 	// Call sends a request and waits for the reply, decoded into response. The
 	// deadline of ctx, else m.Deadline, is the deadline_ms of the REQUEST;
