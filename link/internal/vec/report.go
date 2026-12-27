@@ -3,6 +3,7 @@ package vec
 import (
 	"fmt"
 	"regexp"
+	"sort"
 	"strings"
 )
 
@@ -19,6 +20,12 @@ func StatusMarkdown(sums []Summary) string {
 	var b strings.Builder
 	b.WriteString("# Vector status\n\nWritten by `go test ./internal/vec` when LINK_VEC_REPORT is set; overwritten at each run.\n\n")
 	b.WriteString("```\n" + Table(sums) + "```\n")
+	if len(defects) > 0 {
+		b.WriteString("\nCases of the shared files that the runner helps (defects.go; to fix in the link repository):\n\n")
+		for _, k := range sortedKeys() {
+			fmt.Fprintf(&b, "- `%s`: %s\n", k, defects[k].note)
+		}
+	}
 	for _, s := range sums {
 		if s.Failed == 0 {
 			continue
@@ -37,6 +44,15 @@ func StatusMarkdown(sums []Summary) string {
 		}
 	}
 	return b.String()
+}
+
+func sortedKeys() []string {
+	var k []string
+	for name := range defects {
+		k = append(k, name)
+	}
+	sort.Strings(k)
+	return k
 }
 
 func failedCase(msg string) string {

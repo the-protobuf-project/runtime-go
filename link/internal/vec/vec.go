@@ -25,7 +25,7 @@ func Run(c Case) (err error) {
 	if c.Link.Security {
 		return &SkipError{SkipSecurity}
 	}
-	x := &runCtx{buf: make([]byte, txBuffer), ignored: c.Ignored, msgRes: nil}
+	x := &runCtx{buf: make([]byte, txBuffer), ignored: c.Ignored, nonces: defects[c.File+"/"+c.Name].nonces}
 	defer func() {
 		// the core is under test: whatever it panics with is a failed case
 		if r := recover(); r != nil {

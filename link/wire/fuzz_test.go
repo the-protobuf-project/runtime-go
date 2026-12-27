@@ -14,6 +14,7 @@ func FuzzParse(f *testing.F) {
 	} {
 		f.Add(hx(f, s))
 	}
+	vectorSeeds(f, func(b []byte) { f.Add(b) })
 	f.Fuzz(func(t *testing.T, b []byte) {
 		p, drop := Parse(b)
 		if drop != 0 {
@@ -66,6 +67,7 @@ func FuzzDecodeCOBS(f *testing.F) {
 	for _, s := range []string{"01", "01 01", "03 11 22 02 33", "02 00", "05 11", "FF 01 02", "-"} {
 		f.Add(hx(f, s))
 	}
+	vectorSeeds(f, func(b []byte) { f.Add(b) })
 	f.Fuzz(func(t *testing.T, b []byte) {
 		dec, err := DecodeCOBS(nil, b)
 		if err != nil {
@@ -87,6 +89,7 @@ func FuzzDecodeCOBS(f *testing.F) {
 func FuzzSplitter(f *testing.F) {
 	f.Add(hx(f, "00 0F 10 10 07 20 08 CC 21 10 90 1C 21 D1 C6 21 00 01 00 05 11 00"), uint8(7), uint8(60))
 	f.Add(hx(f, "00 00 02 AA 00"), uint8(1), uint8(20))
+	vectorSeeds(f, func(b []byte) { f.Add(b, uint8(len(b)/2), uint8(224)) })
 	f.Fuzz(func(t *testing.T, b []byte, cut uint8, max uint8) {
 		mp := 20 + int(max)
 		whole := feedAll(NewSplitter(mp, true), b)
