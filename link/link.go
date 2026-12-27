@@ -59,7 +59,7 @@ type Link interface {
 	Subscribe(ctx context.Context, t Topic) (<-chan Message, error)
 	// Call sends a request and waits for the reply, decoded into response. The
 	// deadline of ctx, else m.Deadline, is the deadline_ms of the REQUEST;
-	// cancelling ctx sends a CANCEL. A non-OK status is a [*StatusError].
+	// canceling ctx sends a CANCEL. A non-OK status is a [*StatusError].
 	Call(ctx context.Context, m Method, request, response any) error
 	// Serve installs the handler of m and returns the function that removes it.
 	// A second Serve of an id is [ErrInvalidArgument].

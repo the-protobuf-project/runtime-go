@@ -38,10 +38,20 @@ type Payload struct {
 func (p Payload) Bytes() []byte { return p.data }
 
 // Decode decodes the payload into dest with the codec of the session.
-func (p Payload) Decode(dest any) error {
+// An empty payload decodes into nothing without a codec; a codec that panics
+// is an error.
+func (p Payload) Decode(dest any) (err error) {
 	if p.codec == nil {
+		if len(p.data) == 0 {
+			return nil
+		}
 		return fmt.Errorf("link: no codec for this payload: %w", ErrNoCodec)
 	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("link: codec %d panicked decoding into %T: %v", p.codec.ID(), dest, r)
+		}
+	}()
 	return p.codec.Unmarshal(p.data, dest)
 }
 

@@ -62,8 +62,7 @@ func (e *StatusError) Error() string {
 // of that code, context.DeadlineExceeded true for DEADLINE_EXCEEDED and
 // context.Canceled true for CANCELLED.
 func (e *StatusError) Is(target error) bool {
-	switch t := target.(type) {
-	case *StatusError:
+	if t, ok := target.(*StatusError); ok {
 		return t.Code == e.Code
 	}
 	return (target == context.DeadlineExceeded && e.Code == CodeDeadlineExceeded) ||
