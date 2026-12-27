@@ -58,7 +58,7 @@ func (c *codec) Marshal(v any) ([]byte, error) {
 	}
 	b, err := proto.MarshalOptions{Deterministic: c.deterministic}.Marshal(m)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %v", link.ErrInvalidArgument, err)
+		return nil, fmt.Errorf("%w: %w", link.ErrInvalidArgument, err)
 	}
 	return b, nil
 }
@@ -75,7 +75,7 @@ func (c *codec) Unmarshal(data []byte, dest any) error {
 		return err
 	}
 	if err := proto.Unmarshal(data, m); err != nil {
-		return fmt.Errorf("%w: %v", link.ErrInvalidArgument, err)
+		return fmt.Errorf("%w: %w", link.ErrInvalidArgument, err)
 	}
 	return nil
 }

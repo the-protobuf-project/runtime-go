@@ -95,10 +95,10 @@ func TestSizeBoundBothWays(t *testing.T) {
 		t.Fatalf("at the bound: %x %v", b, err)
 	}
 	var w *wrapperspb.StringValue
-	if err := protobuf.New().Unmarshal(bytes.Repeat([]byte{0}, 65536), &w); !errors.Is(err, link.ErrTooLarge) {
+	if err := protobuf.New().Unmarshal(make([]byte, 65536), &w); !errors.Is(err, link.ErrTooLarge) {
 		t.Fatalf("decode above the default bound: %v", err)
 	}
-	if err := c.Unmarshal(bytes.Repeat([]byte{0}, 11), &w); !errors.Is(err, link.ErrTooLarge) {
+	if err := c.Unmarshal(make([]byte, 11), &w); !errors.Is(err, link.ErrTooLarge) {
 		t.Fatalf("decode above a small bound: %v", err)
 	}
 }
