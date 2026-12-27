@@ -147,4 +147,3 @@ func (e *executor) withCall(k *core.Core, c command) int {
 	}
 	return core.Code(k.Consume(side, id, toInt(c.n), c.t))
 }
-
