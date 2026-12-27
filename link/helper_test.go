@@ -45,6 +45,7 @@ func newPairCfg(t testing.TB, ca, cb link.Config, opts ...memory.WireOption) *pa
 		t.Fatal(err)
 	}
 	p := &pair{a: a, b: b, wire: w}
+	t.Cleanup(func() { goleak.VerifyNone(t) })
 	t.Cleanup(p.close)
 	for _, l := range []link.Link{a, b} {
 		if err := l.WaitOpen(ctx(t)); err != nil {
@@ -61,9 +62,10 @@ func (p *pair) close() {
 }
 
 var (
-	topic  = link.Topic{ID: 32, Channel: 1}
-	acked  = link.Topic{ID: 33, Channel: 2, Acknowledged: true}
-	method = link.Method{ID: 40, Channel: 3}
+	topic   = link.Topic{ID: 32, Channel: 1}
+	acked   = link.Topic{ID: 33, Channel: 2, Acknowledged: true}
+	method  = link.Method{ID: 40, Channel: 3}
+	method2 = link.Method{ID: 41, Channel: 3}
 )
 
 // cfg is a configuration with a table of 40 names: the ids 32..71 are usable.
