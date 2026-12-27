@@ -45,13 +45,11 @@ type Config struct {
 	// Clock is a monotonic clock in milliseconds, never 0; default time since start.
 	Clock func() uint64
 	// Deadline is the deadline of a call whose context and Method have none; default 10 s.
+	// A longer one than [MaxDeadline] is MaxDeadline.
 	Deadline time.Duration
 	// SubscribeBuffer is the size of the queue of one subscription, default 16.
 	SubscribeBuffer int
 }
-
-// Validate returns [ErrInvalidArgument] for a setting that the C init refuses.
-func (c Config) Validate() error { return ErrNotImplemented }
 
 // Option changes one setting of a [Config].
 type Option func(*Config)
