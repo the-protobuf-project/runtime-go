@@ -1,0 +1,2 @@
+# The binary that "go build ./cmd/linkpeer" writes into this folder (the Go peer of the interop tests).
+/linkpeer
