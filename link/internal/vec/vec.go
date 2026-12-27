@@ -1,29 +1,77 @@
 package vec
 
-import "errors"
+import (
+	"errors"
+	"fmt"
 
-// ErrNotImplemented marks a function of the skeleton that has no body yet.
-var ErrNotImplemented = errors.New("link/vec: not implemented")
+	"github.com/the-protobuf-project/runtime-go/link/core"
+)
 
-// Case is one case of a vector file: its name, its link lines and its steps.
-type Case struct {
-	File, Name string
-	// fields: work package C (vectors and peer)
+// txBuffer is the size of the buffer given to PollSend: the core needs only
+// WireUnitSize, and the result does not depend on a larger one.
+const txBuffer = 1 << 17
+
+// Run builds a core for the case and runs its steps; the error names the file,
+// the case and the step of the first check that failed. A case that cannot run
+// returns a [*SkipError]: it needs security, or it reached a core function that
+// has no body yet. A function case calls package wire and nothing else.
+func Run(c Case) (err error) {
+	if c.Fn != nil {
+		if err := c.Fn(); err != nil {
+			return fmt.Errorf("%s:%d: case %s: %w | '%s'", c.File, c.Line, c.Name, err, c.FnText)
+		}
+		return nil
+	}
+	if c.Link.Security {
+		return &SkipError{SkipSecurity}
+	}
+	x := &runCtx{buf: make([]byte, txBuffer), ignored: c.Ignored, msgRes: nil}
+	defer func() {
+		// the core is under test: whatever it panics with is a failed case
+		if r := recover(); r != nil {
+			err = fmt.Errorf("%s:%d: case %s: the core panicked: %v", c.File, c.Line, c.Name, r)
+		}
+	}()
+	x.c, err = core.New(c.Link.Config, c.Link.Facts, x.nextNonce, x)
+	if errors.Is(err, core.ErrNotImplemented) {
+		return &SkipError{SkipNotImplemented}
+	}
+	if err != nil {
+		return fmt.Errorf("%s:%d: case %s: core.New: %v", c.File, c.Line, c.Name, err)
+	}
+	for _, s := range c.Steps {
+		if err := x.step(s); err != nil {
+			return x.report(c, s, err)
+		}
+	}
+	if err := x.requireEmpty(); err != nil {
+		return fmt.Errorf("%s:%d: case %s: at the end of the case: %v", c.File, c.Line, c.Name, err)
+	}
+	return nil
 }
 
-// ParseFile reads one .linkvec file and returns its cases in order.
-func ParseFile(path string) ([]Case, error) { return nil, ErrNotImplemented }
-
-// Run builds a core for the case and runs its steps; the error names the step
-// and the line of the first check that failed.
-func Run(c Case) error { return ErrNotImplemented }
-
-// Summary counts the cases of a run, per file.
-type Summary struct {
-	File          string
-	Cases, Failed int
+// step runs one step: the record must be empty before a step that enters the
+// core, and a failure raised inside a callback is the failure of the step.
+func (x *runCtx) step(s Step) error {
+	if s.Enter {
+		if err := x.requireEmpty(); err != nil {
+			return err
+		}
+	}
+	err := s.run(x)
+	if err == nil {
+		err, x.cbErr = x.cbErr, nil
+	}
+	return err
 }
 
-// RunDir runs every .linkvec file of dir (16 files, 1665 cases) and returns one
-// summary for each file and the first failure of each failed case.
-func RunDir(dir string) ([]Summary, error) { return nil, ErrNotImplemented }
+func (x *runCtx) report(c Case, s Step, err error) error {
+	if errors.Is(err, errNotImplemented) {
+		return &SkipError{SkipNotImplemented}
+	}
+	line := s.Line
+	if s.Macro != "" {
+		line = s.RunLine
+	}
+	return fmt.Errorf("%s:%d: case %s: %v | step '%s' (%s)", c.File, line, c.Name, err, s.Text, s.Where())
+}

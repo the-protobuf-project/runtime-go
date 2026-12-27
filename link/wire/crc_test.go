@@ -2,8 +2,8 @@ package wire
 
 import "testing"
 
-// The check value of the standard is over the 9 ASCII bytes alone; CRC32 always
-// has a prefix, so the check runs on the table that CRC32 is built on.
+// The check value of the standard is over the 9 ASCII bytes alone: Checksum
+// with an empty prefix.
 func TestCRCCheckValue(t *testing.T) {
 	if got := crcOf([]byte("123456789")); got != 0xCBF43926 {
 		t.Fatalf("check value = %08X, want CBF43926", got)
