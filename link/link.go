@@ -60,7 +60,8 @@ type Link interface {
 	// Kotlin layer do (the C and C++ layers keep one handler for each topic). An
 	// acknowledged message goes to all subscribers or to none: one that is full
 	// answers BUSY for everybody, so the slowest delays it for all and none loses
-	// it or gets it twice. A best-effort message is lost only by a full subscriber.
+	// it or gets it twice (one that never reads ends the publish with RESOURCE_EXHAUSTED
+	// after nine tries). A best-effort message is lost only by a full subscriber.
 	Subscribe(ctx context.Context, t Topic) (<-chan Message, error)
 	// Call sends a request and waits for the reply, decoded into response. The
 	// deadline of ctx, else m.Deadline, is the deadline_ms of the REQUEST;
