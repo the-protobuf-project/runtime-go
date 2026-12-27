@@ -56,6 +56,7 @@ func (c *Callee) Wait() { c.wg.Wait() }
 func (c *Callee) collect(i int, sub <-chan link.Message) {
 	defer c.wg.Done()
 	for m := range sub {
+		tick()
 		c.mu.Lock()
 		want := c.pubs[i]
 		c.pubs[i]++
@@ -68,6 +69,7 @@ func (c *Callee) collect(i int, sub <-chan link.Message) {
 
 func (c *Callee) echo(i int) link.Handler {
 	return func(_ context.Context, r link.Request) (any, error) {
+		tick()
 		c.mu.Lock()
 		c.calls[i][number(r.Bytes())]++
 		c.mu.Unlock()
@@ -90,6 +92,7 @@ func (c *Callee) upload(i int) link.StreamHandler {
 				c.t.Errorf("client stream %d: item %d arrived where %d was due", i, number(b), n)
 			}
 			n++
+			tick()
 		}
 		c.mu.Lock()
 		c.client[i] += n
@@ -108,6 +111,7 @@ func (c *Callee) download(i int) link.StreamHandler {
 			if err := s.Send(ctx, payload(byte(30+i), n)); err != nil {
 				return nil, err
 			}
+			tick()
 		}
 		c.mu.Lock()
 		c.server[i] += number(req)
@@ -129,6 +133,7 @@ func (c *Callee) exchange(i int) link.StreamHandler {
 			if err := s.Send(ctx, b); err != nil {
 				return nil, err
 			}
+			tick()
 			c.mu.Lock()
 			c.bidi[i]++
 			c.mu.Unlock()

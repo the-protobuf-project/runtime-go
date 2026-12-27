@@ -30,6 +30,7 @@ func drive(ctx context.Context, t testing.TB, from link.Link, p Plan) {
 				if err := from.Publish(ctx, topics[i], payload(byte(i), n)); err != nil {
 					return err
 				}
+				tick()
 			}
 			return nil
 		})
@@ -43,6 +44,7 @@ func drive(ctx context.Context, t testing.TB, from link.Link, p Plan) {
 				if !bytes.Equal(got, want) {
 					return errors.New("a reply came back changed")
 				}
+				tick()
 			}
 			return nil
 		})
@@ -65,6 +67,7 @@ func upload(ctx context.Context, l link.Link, k, n int) error {
 		if serr := s.Send(ctx, payload(byte(10+k), i)); serr != nil {
 			return serr
 		}
+		tick()
 	}
 	got, err := s.CloseAndRecv(ctx)
 	if err == nil && !bytes.Equal(got, payload(byte(20+k), n)) {
@@ -88,6 +91,7 @@ func download(ctx context.Context, l link.Link, k, n int) error {
 			return errors.New("an item of the server stream is out of order")
 		}
 		next++
+		tick()
 	}
 	if next != n {
 		return errors.New("the server stream ended early")
@@ -108,6 +112,7 @@ func exchange(ctx context.Context, l link.Link, k, n int) error {
 				sent <- err
 				return
 			}
+			tick()
 		}
 		sent <- s.CloseSend(ctx)
 	}()
@@ -120,6 +125,7 @@ func exchange(ctx context.Context, l link.Link, k, n int) error {
 			return errors.New("an echo of the bidi stream is out of order")
 		}
 		next++
+		tick()
 	}
 	if err := <-sent; err != nil && !errors.Is(err, io.EOF) {
 		return err

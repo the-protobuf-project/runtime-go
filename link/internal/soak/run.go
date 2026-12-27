@@ -43,6 +43,8 @@ func (s Summary) String() string {
 func Run(ctx context.Context, t testing.TB, a, b link.Link, p Plan) Summary {
 	t.Helper()
 	sctx, stop := context.WithCancel(ctx)
+	dctx, abort := context.WithCancel(ctx)
+	defer abort()
 	ca, cb := Serve(sctx, t, a), Serve(sctx, t, b)
 	start := time.Now()
 	var wg sync.WaitGroup
@@ -50,10 +52,13 @@ func Run(ctx context.Context, t testing.TB, a, b link.Link, p Plan) Summary {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			drive(ctx, t, from, p)
+			drive(dctx, t, from, p)
 		}()
 	}
+	done := make(chan struct{})
+	go watch(t, []link.Link{a, b}, abort, done)
 	wg.Wait()
+	close(done)
 	elapsed := time.Since(start)
 	time.Sleep(200 * time.Millisecond) // a duplicate that arrives late would be counted now
 	stop()
