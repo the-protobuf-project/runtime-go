@@ -2,6 +2,7 @@ package link_test
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -45,7 +46,7 @@ func newPairCfg(t testing.TB, ca, cb link.Config, opts ...memory.WireOption) *pa
 		t.Fatal(err)
 	}
 	p := &pair{a: a, b: b, wire: w}
-	t.Cleanup(func() { goleak.VerifyNone(t) })
+	checkLeaks(t)
 	t.Cleanup(p.close)
 	for _, l := range []link.Link{a, b} {
 		if err := l.WaitOpen(ctx(t)); err != nil {
@@ -53,6 +54,23 @@ func newPairCfg(t testing.TB, ca, cb link.Config, opts ...memory.WireOption) *pa
 		}
 	}
 	return p
+}
+
+// leakChecked holds the tests that have a leak check registered.
+var leakChecked sync.Map
+
+// checkLeaks registers, once for each test, the check that no goroutine is left.
+// The first pair of a test calls it before it registers its own close, so the
+// check runs last, after every pair of the test is closed (cleanups run in
+// reverse order).
+func checkLeaks(t testing.TB) {
+	if _, again := leakChecked.LoadOrStore(t, true); again {
+		return
+	}
+	t.Cleanup(func() {
+		leakChecked.Delete(t)
+		goleak.VerifyNone(t)
+	})
 }
 
 func (p *pair) close() {
