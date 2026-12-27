@@ -102,4 +102,7 @@ diagram where it fits); a call with its deadline and cancel mapped to `deadline_
 
 ## Changes of fixed interfaces
 
-None yet.
+No signature of the skeleton changed. Added in `core` (names only, for the layers above): the constants `StatusOK` to
+`StatusUnauthenticated` of the type `core.Status` (`core/status.go`), so that `link` need not repeat the numbers of spec.md 7.5.
+`core.New` also refuses a nil nonce source and a nil listener with `ErrInvalidArgument`, and reads 0 as the default for
+`MaxPacket`, `Channels` and `MaxMessage`, as the field comments say.
