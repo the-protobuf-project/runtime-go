@@ -136,8 +136,7 @@ func (s *Stream) sent(err error) error {
 // Recv decodes the next RITEM into dest and consumes it. It returns [io.EOF]
 // when the call ended with status OK and a [*StatusError] for any other status,
 // after the items that arrived before it. A call that the caller ended (its
-// context ended, or Close) is different: Recv returns its error at once and the
-// items not yet taken are dropped, because nobody asked for them any more.
+// context, or Close) returns its error at once and drops the items not yet taken.
 func (s *Stream) Recv(ctx context.Context, dest any) error {
 	select {
 	case <-s.done:
