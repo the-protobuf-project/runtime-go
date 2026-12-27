@@ -92,12 +92,12 @@ func (c *Core) runDue(now uint64) {
 		if bestAt == never {
 			return
 		}
-		c.fire(best, now)
+		c.fire(best)
 	}
 }
 
 // fire runs one timer.
-func (c *Core) fire(r timerRef, now uint64) {
+func (c *Core) fire(r timerRef) {
 	switch r.kind {
 	case timerHello:
 		c.hello.fire()

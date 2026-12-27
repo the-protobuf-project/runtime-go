@@ -2,6 +2,7 @@ package core
 
 import (
 	"bytes"
+	"errors"
 	"testing"
 )
 
@@ -46,7 +47,7 @@ func TestCallDeadlineAndLateReply(t *testing.T) {
 	if !p.rb.has(EventCallCancelled) && !p.rb.has(EventCallExpired) {
 		t.Fatalf("b: %v", p.rb.log)
 	}
-	if err := p.b.Reply(id, 0, nil, p.now); err != ErrNotFound {
+	if err := p.b.Reply(id, 0, nil, p.now); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("late reply: %v", err)
 	}
 	if p.a.Counter(CallsExpired) != 1 {
@@ -60,14 +61,14 @@ func TestCancel(t *testing.T) {
 	id, err := p.a.Call(1, 32, 5000, []byte{1}, p.now)
 	p.must(err)
 	p.pump()
-	if err := p.a.Cancel(99, p.now); err != ErrNotFound {
+	if err := p.a.Cancel(99, p.now); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("unknown: %v", err)
 	}
 	p.must(p.a.Cancel(id, p.now))
 	if len(p.ra.results) != 1 || p.ra.results[0].Status != StatusCancelled {
 		t.Fatalf("a: %v", p.ra.log)
 	}
-	p.must(p.a.Cancel(id, p.now)) // Cancelling: OK, no effect
+	p.must(p.a.Cancel(id, p.now)) // already cancelled: OK, no effect
 	p.pump()
 	if !p.rb.has(EventCallCancelled) {
 		t.Fatalf("b: %v", p.rb.log)
@@ -89,7 +90,7 @@ func TestCallRefusals(t *testing.T) {
 		want       error
 	}{{0, 32, 10, ErrInvalidArgument}, {1, 32, 0, ErrInvalidArgument}, {1, 32, 2097152, ErrInvalidArgument},
 		{1, 40, 10, ErrUnknownID}} {
-		if _, err := p.a.Call(c.ch, c.id, c.dl, nil, p.now); err != c.want {
+		if _, err := p.a.Call(c.ch, c.id, c.dl, nil, p.now); !errors.Is(err, c.want) {
 			t.Errorf("call %+v: %v", c, err)
 		}
 	}
@@ -104,7 +105,7 @@ func TestSessionLostFailsCalls(t *testing.T) {
 	if len(p.ra.results) != 1 || p.ra.results[0].Status != StatusUnavailable || p.ra.results[0].CallID != id {
 		t.Fatalf("a: %v", p.ra.log)
 	}
-	if _, err := p.a.Call(1, 32, 100, nil, p.now); err != ErrNotOpen {
+	if _, err := p.a.Call(1, 32, 100, nil, p.now); !errors.Is(err, ErrNotOpen) {
 		t.Fatalf("after loss: %v", err)
 	}
 }
@@ -121,7 +122,7 @@ func TestReplyInsideHandlerAndStatus(t *testing.T) {
 	if len(p.ra.results) != 1 || p.ra.results[0].Status != StatusNotFound || !bytes.Equal(p.ra.results[0].Payload, []byte("no")) {
 		t.Fatalf("a: %v", p.ra.log)
 	}
-	if err := p.b.Reply(1, 17, nil, p.now); err != ErrInvalidArgument {
+	if err := p.b.Reply(1, 17, nil, p.now); !errors.Is(err, ErrInvalidArgument) {
 		t.Fatalf("status 17: %v", err)
 	}
 }
@@ -160,7 +161,7 @@ func TestEntryPointInsideCallback(t *testing.T) {
 	}
 	p.must(p.a.Publish(1, 32, false, []byte{1}, p.now))
 	p.pump()
-	if inner != ErrBadState {
+	if !errors.Is(inner, ErrBadState) {
 		t.Fatalf("inner: %v", inner)
 	}
 }

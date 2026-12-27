@@ -141,11 +141,8 @@ func (c *Core) isUntaken(m *txMsg) bool {
 }
 
 // dropUntaken removes a message of which no packet was taken and gives its
-// seq back (section 5.2). It reports whether m was untaken.
-func (c *Core) dropUntaken(m *txMsg) bool {
-	if !c.isUntaken(m) {
-		return false
-	}
+// seq back (section 5.2); the callers have checked [Core.isUntaken].
+func (c *Core) dropUntaken(m *txMsg) {
 	ch := int(m.channel)
 	a := &c.ch.ack[ch]
 	if a.phase != phBusyWait {
@@ -155,7 +152,6 @@ func (c *Core) dropUntaken(m *txMsg) bool {
 	m.release()
 	c.offerPosition(ch)
 	c.freed()
-	return true
 }
 
 // endSender ends the message in flight because the session is lost.

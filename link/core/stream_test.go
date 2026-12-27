@@ -1,6 +1,9 @@
 package core
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 // streamCall opens a call from a to b on channel 1 and returns its id.
 func streamCall(p *pair) int {
@@ -20,7 +23,7 @@ func TestRequestStreamCredit(t *testing.T) {
 	p.pump()
 	p.must(p.a.Item(id, []byte{2}, p.now))
 	p.pump()
-	if err := p.a.Item(id, []byte{3}, p.now); err != ErrWouldBlock {
+	if err := p.a.Item(id, []byte{3}, p.now); !errors.Is(err, ErrWouldBlock) {
 		t.Fatalf("no credit: %v", err)
 	}
 	if len(p.rb.items) != 2 {
@@ -33,10 +36,10 @@ func TestRequestStreamCredit(t *testing.T) {
 	}
 	p.must(p.a.Item(id, []byte{3}, p.now))
 	p.pump()
-	if err := p.b.Consume(Callee, id, 5, p.now); err != ErrInvalidArgument {
+	if err := p.b.Consume(Callee, id, 5, p.now); !errors.Is(err, ErrInvalidArgument) {
 		t.Fatalf("consume more: %v", err)
 	}
-	if err := p.b.Consume(Callee, id, 0, p.now); err != ErrInvalidArgument {
+	if err := p.b.Consume(Callee, id, 0, p.now); !errors.Is(err, ErrInvalidArgument) {
 		t.Fatalf("consume 0: %v", err)
 	}
 	p.must(p.a.End(id, p.now))
@@ -44,10 +47,10 @@ func TestRequestStreamCredit(t *testing.T) {
 	if !p.rb.has(EventRequestEnd) {
 		t.Fatalf("b: %v", p.rb.log)
 	}
-	if err := p.a.Item(id, nil, p.now); err != ErrInvalidArgument {
+	if err := p.a.Item(id, nil, p.now); !errors.Is(err, ErrInvalidArgument) {
 		t.Fatalf("item after END: %v", err)
 	}
-	if err := p.a.End(id, p.now); err != ErrInvalidArgument {
+	if err := p.a.End(id, p.now); !errors.Is(err, ErrInvalidArgument) {
 		t.Fatalf("second END: %v", err)
 	}
 	p.must(p.b.Reply(id, 0, nil, p.now))
@@ -65,7 +68,7 @@ func TestReplyStream(t *testing.T) {
 		p.must(p.b.RItem(id, []byte{byte(i)}, p.now))
 		p.pump()
 	}
-	if err := p.b.RItem(id, []byte{9}, p.now); err != ErrWouldBlock {
+	if err := p.b.RItem(id, []byte{9}, p.now); !errors.Is(err, ErrWouldBlock) {
 		t.Fatalf("no credit: %v", err)
 	}
 	p.must(p.a.Consume(Caller, id, 4, p.now))
@@ -88,7 +91,7 @@ func TestStreamingUnsupported(t *testing.T) {
 	p := newPair(t, cfg, defaultFacts())
 	p.open()
 	id := streamCall(p)
-	if err := p.a.Item(id, nil, p.now); err != ErrUnsupported {
+	if err := p.a.Item(id, nil, p.now); !errors.Is(err, ErrUnsupported) {
 		t.Fatalf("item: %v", err)
 	}
 	if p.a.Peer().StreamingUsed {

@@ -45,7 +45,7 @@ func (c *Core) violatesAckReq(d *wire.Data) bool {
 		}
 		return first && ((d.Kind <= opPing && !d.AckReq) || (d.Kind == opClose && d.AckReq))
 	}
-	last := uint8(wire.KindCancel)
+	last := wire.KindCancel
 	if c.lim.streamWindow > 0 {
 		last = wire.KindRGrant
 	}

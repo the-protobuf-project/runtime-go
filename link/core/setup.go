@@ -80,7 +80,8 @@ func (c *Core) ownNames() (int, uint32) {
 // buildSetup writes this side's SETUP payload into the channel 0 buffer.
 func (c *Core) buildSetup() []byte {
 	k, digest := c.ownNames()
-	b := append(c.ch.ctl.buf[:0], tlvNames, 6)
+	b := c.ch.ctl.buf[:0]
+	b = append(b, tlvNames, 6)
 	b = binary.LittleEndian.AppendUint16(b, uint16(k))
 	b = binary.LittleEndian.AppendUint32(b, digest)
 	b = append(b, tlvSchema, 4)

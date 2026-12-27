@@ -2,6 +2,7 @@ package core
 
 import (
 	"bytes"
+	"errors"
 	"testing"
 )
 
@@ -57,7 +58,7 @@ func TestPublishBestEffortFragmented(t *testing.T) {
 
 func TestPublishResults(t *testing.T) {
 	p := newPair(t, defaultConfig(), defaultFacts())
-	if err := p.a.Publish(1, 32, false, nil, 0); err != ErrNotOpen {
+	if err := p.a.Publish(1, 32, false, nil, 0); !errors.Is(err, ErrNotOpen) {
 		t.Fatalf("closed: %v", err)
 	}
 	p.open()
@@ -70,7 +71,7 @@ func TestPublishResults(t *testing.T) {
 		{1, 35, nil, ErrUnknownID}, {1, 32, make([]byte, 1025), ErrTooLarge}, {1, 32, []byte{1}, nil},
 	}
 	for _, c := range cases {
-		if err := p.a.Publish(c.ch, c.id, false, c.pl, p.now); err != c.want {
+		if err := p.a.Publish(c.ch, c.id, false, c.pl, p.now); !errors.Is(err, c.want) {
 			t.Errorf("publish %d/%d: %v, want %v", c.ch, c.id, err, c.want)
 		}
 	}
@@ -89,7 +90,7 @@ func TestPublishHandlerAnswers(t *testing.T) {
 		p.open()
 		p.rb.onMsg = func(Message) error { return tc.err }
 		p.must(p.a.Publish(1, 32, true, []byte{1}, p.now))
-		if tc.err == ErrBusy {
+		if errors.Is(tc.err, ErrBusy) {
 			for i := 0; i < 12; i++ { // BUSY is sent again until the 9th send
 				p.advance(3200)
 			}
@@ -108,7 +109,7 @@ func TestOnlyOneAcknowledgedInFlight(t *testing.T) {
 	p := newPair(t, defaultConfig(), defaultFacts())
 	p.open()
 	p.must(p.a.Publish(1, 32, true, []byte{1}, p.now))
-	if err := p.a.Publish(1, 32, true, []byte{2}, p.now); err != ErrWouldBlock {
+	if err := p.a.Publish(1, 32, true, []byte{2}, p.now); !errors.Is(err, ErrWouldBlock) {
 		t.Fatalf("second: %v", err)
 	}
 	p.must(p.a.Publish(2, 32, true, []byte{3}, p.now)) // another channel has its own position

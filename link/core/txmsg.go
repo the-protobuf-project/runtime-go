@@ -68,7 +68,8 @@ func (m *txMsg) release() {
 
 // load copies payload into the slot's buffer.
 func (m *txMsg) load(payload []byte) {
-	m.payload = append(m.buf[:0], payload...)
+	m.payload = m.buf[:0]
+	m.payload = append(m.payload, payload...)
 }
 
 // canSend: the flag of spec.md section 6.7.

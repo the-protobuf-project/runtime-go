@@ -65,7 +65,10 @@ type Completion struct {
 // core; every other entry point then returns [ErrBadState]. A returned error
 // of OnMessage, OnRequest and OnItem becomes the ACK status: nil, [ErrBusy],
 // [ErrNoHandler], [ErrUnknownID], [ErrUnsupported] or [ErrInvalidArgument]
-// (answered MALFORMED); any other error is counted as HANDLER_BAD_RESULT.
+// (answered MALFORMED); any other error is counted as HANDLER_BAD_RESULT. A
+// callback that panics is contained: the core finishes the entry point in a
+// consistent state, answers MALFORMED for a handler and raises the first panic
+// again when the entry point returns to its caller.
 type Listener interface {
 	// OnMessage is called for a publish that arrived.
 	OnMessage(m Message) error

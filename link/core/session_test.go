@@ -1,6 +1,9 @@
 package core
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func TestHandshakeOpens(t *testing.T) {
 	p := newPair(t, defaultConfig(), defaultFacts())
@@ -23,7 +26,7 @@ func TestPing(t *testing.T) {
 	p := newPair(t, defaultConfig(), defaultFacts())
 	p.open()
 	p.must(p.a.Ping(p.now))
-	if err := p.a.Ping(p.now); err != ErrWouldBlock {
+	if err := p.a.Ping(p.now); !errors.Is(err, ErrWouldBlock) {
 		t.Fatalf("second ping: %v", err)
 	}
 	p.pump()

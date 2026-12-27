@@ -16,15 +16,15 @@ func (c *Core) cut(m *txMsg, seq uint8, offset, size int) (end int, frag bool) {
 	head := len(c.body)
 	switch {
 	case offset == 0 && dataFixed+head+total <= size:
-		d.Body = append(c.body, m.payload...)
-		c.body = d.Body[:0]
+		c.body = append(c.body, m.payload...)
+		d.Body = c.body
 		end = total
 	case offset == 0:
 		room := size - dataFixed - 1 - varSize(total) - head
 		end = min(room, total)
 		d.Frag, d.TotalLen = true, total
-		d.Body = append(c.body, m.payload[:end]...)
-		c.body = d.Body[:0]
+		c.body = append(c.body, m.payload[:end]...)
+		d.Body = c.body
 	default:
 		room := size - dataFixed - varSize(offset)
 		end = offset + min(room, total-offset)
