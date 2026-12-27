@@ -9,8 +9,9 @@ var ErrCOBS = errors.New("link/wire: bad COBS input")
 // maxRun is the longest run of non-zero bytes that one COBS block carries.
 const maxRun = 254
 
-// EncodedSize returns the length of the COBS encoding of n bytes: n plus
-// ceil(n/254), and 1 for n = 0 (spec.md section 4.4).
+// EncodedSize returns the largest length of the COBS encoding of n bytes: n plus
+// ceil(n/254), and 1 for n = 0 (spec.md section 4.4). It is exact when the
+// content has no zero byte; with zero bytes the encoding can be shorter.
 func EncodedSize(n int) int {
 	if n == 0 {
 		return 1
