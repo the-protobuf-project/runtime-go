@@ -24,8 +24,8 @@ func busyOnAHarshWire(t *testing.T, w int) uint32 {
 	c := ctx(t)
 	var wg sync.WaitGroup
 	for i := range 4 {
-		topic := link.Topic{ID: 33 + i, Channel: 2 + i, Acknowledged: true}
-		sub, err := p.b.Subscribe(c, topic)
+		tp := link.Topic{ID: 33 + i, Channel: 2 + i, Acknowledged: true}
+		sub, err := p.b.Subscribe(c, tp)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -37,7 +37,7 @@ func busyOnAHarshWire(t *testing.T, w int) uint32 {
 		go func() {
 			defer wg.Done()
 			for range 40 {
-				if err := p.a.Publish(c, topic, make([]byte, 600)); err != nil {
+				if err := p.a.Publish(c, tp, make([]byte, 600)); err != nil {
 					t.Error(err)
 					return
 				}

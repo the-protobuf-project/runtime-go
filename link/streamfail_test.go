@@ -61,21 +61,21 @@ func TestARitemRefusedBusyNineTimesEndsTheCallWithResourceExhausted(t *testing.T
 	}
 	t.Cleanup(func() { _ = a.Close(); _ = b.Close() })
 	for _, l := range []link.Link{a, b} {
-		if err := l.WaitOpen(ctx(t)); err != nil {
-			t.Fatal(err)
+		if werr := l.WaitOpen(ctx(t)); werr != nil {
+			t.Fatal(werr)
 		}
 	}
 	why := make(chan error, 1)
-	if _, err := link.ServeServerStream(b, stream, func(c context.Context, _ item, out *link.Sender[bigItem]) error {
+	if _, serr := link.ServeServerStream(b, stream, func(c context.Context, _ item, out *link.Sender[bigItem]) error {
 		defer func() { why <- context.Cause(c) }()
 		for i := range 3 {
-			if err := out.Send(c, bigItem{i, make([]byte, 600)}); err != nil {
-				return err
+			if sendErr := out.Send(c, bigItem{i, make([]byte, 600)}); sendErr != nil {
+				return sendErr
 			}
 		}
 		return nil
-	}); err != nil {
-		t.Fatal(err)
+	}); serr != nil {
+		t.Fatal(serr)
 	}
 	s, err := link.CallServerStream[item, bigItem](ctx(t), a, stream, item{})
 	if err != nil {
