@@ -128,7 +128,7 @@ func TestSeveralServicesOnOneLink(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer stop()
+		t.Cleanup(stop)
 	}
 	var wg sync.WaitGroup
 	for i := range 6 {

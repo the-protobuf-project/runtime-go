@@ -65,7 +65,7 @@ func TestContextOfAStreamEndsTheCallAndItsDeadlineToo(t *testing.T) {
 	if cause := within(t, why); !errors.Is(cause, context.Canceled) {
 		t.Fatalf("cancel: handler learned %v", cause)
 	}
-	if _, err := s.Recv(ctx(t)); err == nil {
+	if _, rerr := s.Recv(ctx(t)); rerr == nil {
 		t.Fatal("Recv of a cancelled stream returned no error")
 	}
 	// A deadline is the deadline of the whole call, streams included.

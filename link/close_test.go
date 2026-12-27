@@ -171,7 +171,7 @@ func TestCloseFromAHandler(t *testing.T) {
 	closed := make(chan error, 1)
 	stop, _ := p.b.Serve(method, func(context.Context, link.Request) (any, error) {
 		closed <- p.b.Close()
-		return nil, nil
+		return raw{}, nil
 	})
 	defer stop()
 	_ = p.a.Call(ctx(t), method, nil, nil) // the answer may be lost with the link: either result is fine

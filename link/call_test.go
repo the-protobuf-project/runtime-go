@@ -105,7 +105,7 @@ func TestDeadlineEndsHandlerAndCaller(t *testing.T) {
 func TestDeadlineOfMethodConfigAndLongContext(t *testing.T) {
 	p := newPair(t, cfg(func(c *link.Config) { c.Deadline = 7 * time.Second }))
 	seen := make(chan time.Duration, 4)
-	stop, _ := p.b.Serve(method, func(_ context.Context, r link.Request) (any, error) { seen <- r.Deadline; return nil, nil })
+	stop, _ := p.b.Serve(method, func(_ context.Context, r link.Request) (any, error) { seen <- r.Deadline; return raw{}, nil })
 	defer stop()
 	call := func(c context.Context, m link.Method) time.Duration {
 		t.Helper()
@@ -133,7 +133,7 @@ func TestDeadlineAlreadyPassedSendsNothing(t *testing.T) {
 	p := newPair(t, cfg())
 	var ran sync.WaitGroup
 	ran.Add(1)
-	stop, _ := p.b.Serve(method, func(context.Context, link.Request) (any, error) { ran.Done(); return nil, nil })
+	stop, _ := p.b.Serve(method, func(context.Context, link.Request) (any, error) { ran.Done(); return raw{}, nil })
 	defer stop()
 	c, cancel := context.WithDeadline(ctx(t), time.Now().Add(-time.Second))
 	defer cancel()
@@ -165,7 +165,7 @@ func TestFailingWithOKAndOtherErrorsAreInternal(t *testing.T) {
 	for i, e := range results[:2] {
 		m := link.Method{ID: 40 + i, Channel: 3}
 		stop, _ := p.b.Serve(m, func(context.Context, link.Request) (any, error) { return nil, e })
-		defer stop()
+		t.Cleanup(stop)
 		_, err := link.Call[raw, raw](ctx(t), p.a, m, nil)
 		var se *link.StatusError
 		if !errors.As(err, &se) || se.Code != link.CodeInternal || len(se.Detail) != 0 {
@@ -182,7 +182,7 @@ func TestFailingWithOKAndOtherErrorsAreInternal(t *testing.T) {
 
 func TestDuplicateServeIsRefusedAndStopFrees(t *testing.T) {
 	p := newPair(t, cfg())
-	h := func(context.Context, link.Request) (any, error) { return nil, nil }
+	h := func(context.Context, link.Request) (any, error) { return raw{}, nil }
 	stop, err := p.b.Serve(method, h)
 	if err != nil {
 		t.Fatal(err)

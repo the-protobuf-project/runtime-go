@@ -117,8 +117,8 @@ func TestClientStreamWithASlowServer(t *testing.T) {
 	start := time.Now()
 	want := 0
 	for i := range n {
-		if err := s.Send(ctx(t), item{i}); err != nil {
-			t.Fatal(err)
+		if serr := s.Send(ctx(t), item{i}); serr != nil {
+			t.Fatal(serr)
 		}
 		want += i
 	}
@@ -152,13 +152,13 @@ func TestBidiStreamEchoes(t *testing.T) {
 	defer s.Close()
 	go func() {
 		for i := range 25 {
-			if err := s.Send(ctx(t), item{i}); err != nil {
-				t.Error(err)
+			if serr := s.Send(ctx(t), item{i}); serr != nil {
+				t.Error(serr)
 				return
 			}
 		}
-		if err := s.CloseSend(ctx(t)); err != nil {
-			t.Error(err)
+		if serr := s.CloseSend(ctx(t)); serr != nil {
+			t.Error(serr)
 		}
 	}()
 	want := 0
