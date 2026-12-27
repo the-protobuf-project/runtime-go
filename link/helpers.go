@@ -67,11 +67,6 @@ func (l *link) encode(v any) (payload []byte, err error) {
 	return k.Marshal(v)
 }
 
-// payload wraps bytes that arrived with the codec of the session.
-func (l *link) payload(b []byte) Payload {
-	return Payload{data: b, codec: l.codecs[uint8(l.Info().RxCodec)]}
-}
-
 // callContext returns the context of a call and the time it ends: the deadline
 // of ctx, else the Method's, else the Config's, held to the wire's 2097151 ms.
 func (l *link) callContext(ctx context.Context, m Method) (context.Context, context.CancelFunc, time.Time) {

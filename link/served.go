@@ -18,7 +18,7 @@ type servedCall struct {
 	// A streaming call also has the queue of its ITEMs, bounded by the window of
 	// the core, and end, which closes when no more items come: the END, a failure,
 	// or the end of the call. endErr is set before it closes.
-	items  chan []byte
+	items  chan Payload
 	end    chan struct{}
 	endErr error
 	ended  bool

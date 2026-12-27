@@ -55,10 +55,10 @@ func (s *Served) Recv(ctx context.Context, dest any) error {
 }
 
 // take returns the credit of one item and decodes it.
-func (s *Served) take(b []byte, dest any) error {
+func (s *Served) take(p Payload, dest any) error {
 	id := s.sc.id
 	_ = s.l.post(func() { _ = s.l.c.Consume(core.Callee, id, 1, s.l.now()) })
-	if err := s.l.payload(b).Decode(dest); err != nil {
+	if err := p.Decode(dest); err != nil {
 		return &StatusError{Code: CodeInvalidArgument, Op: "stream"}
 	}
 	return nil

@@ -19,7 +19,7 @@ type Stream struct {
 	l       *link
 	channel int
 	callID  int // set at acceptance, before OpenStream returns
-	items   chan []byte
+	items   chan Payload
 	done    chan struct{} // closed with the end of the call
 	cancel  context.CancelFunc
 	sealed  atomic.Bool // CloseSend was called
@@ -27,6 +27,7 @@ type Stream struct {
 	finished bool   // owner only
 	err      error  // the final status; read after done is closed
 	payload  []byte // the REPLY; read after done is closed
+	codec    Codec  // the codec of the session that carried it
 }
 
 // OpenStream starts a streaming call (spec.md section 7.7); request is the
@@ -45,7 +46,7 @@ func (l *link) OpenStream(ctx context.Context, m Method, request any) (*Stream, 
 		return nil, err
 	}
 	cctx, cancel, until := l.callContext(ctx, m)
-	st := &Stream{l: l, channel: m.Channel, items: make(chan []byte, l.window),
+	st := &Stream{l: l, channel: m.Channel, items: make(chan Payload, l.window),
 		done: make(chan struct{}), cancel: cancel}
 	o := newOp(opCall, m.Channel, m.ID, payload)
 	o.until, o.st = until, st
@@ -154,9 +155,9 @@ func (s *Stream) Recv(ctx context.Context, dest any) error {
 	}
 }
 
-func (s *Stream) take(b []byte, dest any) error {
+func (s *Stream) take(p Payload, dest any) error {
 	_ = s.l.post(func() { _ = s.l.c.Consume(core.Caller, s.callID, 1, s.l.now()) })
-	return s.l.payload(b).Decode(dest)
+	return p.Decode(dest)
 }
 
 // Result waits for the REPLY, decodes its payload into dest (nil to ignore it)
@@ -171,7 +172,7 @@ func (s *Stream) Result(ctx context.Context, dest any) error {
 	if s.err != nil || dest == nil {
 		return s.err
 	}
-	return s.l.payload(s.payload).Decode(dest)
+	return Payload{data: s.payload, codec: s.codec}.Decode(dest)
 }
 
 // Close cancels the call if it is open (a CANCEL is sent when needed) and

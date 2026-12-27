@@ -28,7 +28,7 @@ func (l *link) OnRequest(r core.Request) error {
 	ctx, cancel := context.WithCancelCause(l.ctx)
 	sc := &servedCall{id: r.CallID, channel: r.Channel, ctx: ctx, cancel: cancel}
 	if h.stream != nil {
-		sc.items, sc.end = make(chan []byte, l.window), make(chan struct{})
+		sc.items, sc.end = make(chan Payload, l.window), make(chan struct{})
 	}
 	l.served[r.CallID] = sc
 	req := Request{Channel: r.Channel, ID: r.ID, CallID: r.CallID,
@@ -42,7 +42,7 @@ func (l *link) OnRequest(r core.Request) error {
 // OnItem queues an ITEM of a served call or an RITEM of a call of this side. The
 // window of the core bounds the queue, so a full one is a peer that broke it.
 func (l *link) OnItem(i core.Item) error {
-	var q chan []byte
+	var q chan Payload
 	if i.Reply {
 		if st := l.streams[i.CallID]; st != nil {
 			q = st.items
@@ -54,7 +54,7 @@ func (l *link) OnItem(i core.Item) error {
 		return core.ErrNoHandler
 	}
 	select {
-	case q <- append([]byte(nil), i.Payload...):
+	case q <- Payload{data: append([]byte(nil), i.Payload...), codec: l.rxCodec()}:
 		return nil
 	default:
 		return core.ErrBusy
@@ -76,8 +76,10 @@ func (l *link) OnResult(c core.Completion) {
 	}
 	delete(l.calls, c.CallID)
 	payload := append([]byte(nil), c.Payload...)
+	o.codec = l.rxCodec()
 	if o.st != nil {
 		delete(l.streams, c.CallID)
+		o.st.codec = o.codec
 		o.st.complete(l.statusErr("stream", c.Status, payload), payload)
 		return
 	}

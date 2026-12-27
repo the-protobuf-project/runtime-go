@@ -63,7 +63,7 @@ func (l *link) Call(ctx context.Context, m Method, request, response any) error 
 	if err != nil || response == nil {
 		return err
 	}
-	if err := l.payload(r.payload).Decode(response); err != nil {
+	if err := (Payload{data: r.payload, codec: r.codec}).Decode(response); err != nil {
 		return fmt.Errorf("link: the reply does not decode: %w", err)
 	}
 	return nil

@@ -23,6 +23,7 @@ const (
 type result struct {
 	payload []byte
 	err     error
+	codec   Codec // the codec of the session that carried the payload
 }
 
 // op is one send of the program, from the moment it is posted until it ends. The
@@ -37,6 +38,7 @@ type op struct {
 	until   time.Time // the deadline of a call
 	st      *Stream   // set when the call opens a stream: done then ends at acceptance
 	done    chan result
+	codec   Codec // set with the payload of a reply
 
 	callID   int
 	blocked  bool // refused for now (WOULD_BLOCK)
@@ -58,7 +60,7 @@ func (o *op) finish(payload []byte, err error) {
 		return
 	}
 	o.finished = true
-	o.done <- result{payload, err}
+	o.done <- result{payload, err, o.codec}
 }
 
 // errExpired is the end of a call whose deadline passed before the core took it.
