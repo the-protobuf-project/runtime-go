@@ -5,7 +5,8 @@
 // go, one run for each role (docs/generator.md 12.15), kept as copies: a test
 // compares each file, byte for byte, with the golden file of the plugin. The
 // payload messages are those of protoc-gen-go, in the module example.test/gen next
-// to this one (../gen), made by ../regen.sh.
+// to this one (../_gen: a folder with an underscore, so that the Go tool and the docs
+// generator leave it alone), made by ../regen.sh.
 //
 //   - host is the host: it opens a link over UDP or any other transport and runs
 //     eight phases against any device that serves the starter, the C device and the

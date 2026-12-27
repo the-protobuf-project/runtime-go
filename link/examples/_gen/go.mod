@@ -4,7 +4,8 @@
 // example.test/gen/acme/thermo/v1, the package name that the golden cases of
 // protoc-gen-link use (docs/generator.md 12.15). A module of its own gives that
 // path a place without changing a byte of the service code; the examples module
-// finds it through a replace directive. Regenerate it with ../regen.sh.
+// finds it through a replace directive; the underscore in the name of this folder keeps
+// the docs generator from listing it as a module of its own. Regenerate it with ../regen.sh.
 module example.test/gen
 
 go 1.26.4

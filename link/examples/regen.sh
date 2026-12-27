@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Regenerates the payload messages of the starter (gen/acme/thermo/v1/thermo.pb.go) with protoc-gen-go and compares them with the committed copy, byte for byte.
+# Regenerates the payload messages of the starter (_gen/acme/thermo/v1/thermo.pb.go) with protoc-gen-go and compares them with the committed copy, byte for byte.
 # Usage: regen.sh [--update]
 # The input is the descriptor set of the starter in the link repository (examples/starter/thermo.binpb: the proto with its imports), found at TPP_LINK_REPO or in
 # embedded/link or link of a parent folder; protoc and protoc-gen-go must be on the PATH. Nothing is downloaded. Without the link repository or the tools it prints
 # SKIPPED and exits 0, and compares nothing. PASS: the copy equals a fresh run. FAIL: it differs (exit 1); --update replaces the copy.
 # The descriptor set has stand-ins for buf/validate and google/api, which have no Go package of their own there, so the Go packages are given by M options: the
-# ones that the modules in gen/go.mod hold (buf.build/gen/go/bufbuild/protovalidate and google.golang.org/genproto/googleapis/api). The package of the starter is
+# ones that the modules in _gen/go.mod hold (buf.build/gen/go/bufbuild/protovalidate and google.golang.org/genproto/googleapis/api). The package of the starter is
 # example.test/gen/acme/thermo/v1, the import path of the generated service code (docs/generator.md 12.15). The service code itself is not made here: it needs the
 # plugin, and its copies are compared with the golden files of the plugin by go test ./starter (golden_test.go).
 set -u
@@ -39,15 +39,15 @@ protoc --descriptor_set_in="$repo/examples/starter/thermo.binpb" --go_out="$tmp"
   acme/thermo/v1/thermo.proto || { echo "FAIL: protoc failed"; exit 1; }
 
 fresh=$tmp/acme/thermo/v1/thermo.pb.go
-copy=$here/gen/acme/thermo/v1/thermo.pb.go
+copy=$here/_gen/acme/thermo/v1/thermo.pb.go
 if cmp -s "$fresh" "$copy"; then
-  echo "PASS: gen/acme/thermo/v1/thermo.pb.go equals a fresh run of protoc-gen-go"
+  echo "PASS: _gen/acme/thermo/v1/thermo.pb.go equals a fresh run of protoc-gen-go"
   exit 0
 fi
 if [ $update = 1 ]; then
   cp "$fresh" "$copy"
-  echo "UPDATED: gen/acme/thermo/v1/thermo.pb.go"
+  echo "UPDATED: _gen/acme/thermo/v1/thermo.pb.go"
   exit 0
 fi
-echo "FAIL: gen/acme/thermo/v1/thermo.pb.go differs from a fresh run; regen.sh --update replaces it"
+echo "FAIL: _gen/acme/thermo/v1/thermo.pb.go differs from a fresh run; regen.sh --update replaces it"
 exit 1
