@@ -1,6 +1,15 @@
-//go:build !darwin && !linux
+//go:build !darwin && !(linux && !ppc && !ppc64 && !ppc64le)
 
 package serial
 
-// setRaw is not available: the serial transport is for macOS and Linux.
-func setRaw(fd int, baud int) error { return ErrNotImplemented }
+import (
+	"os"
+
+	"github.com/the-protobuf-project/runtime-go/link/transport"
+)
+
+// openPort is not available: the serial transport is for macOS and Linux.
+func openPort(path string, o options) (transport.Transport, error) { return nil, ErrNotImplemented }
+
+// usePort is not available: the serial transport is for macOS and Linux.
+func usePort(tty *os.File, o options) (transport.Transport, error) { return nil, ErrNotImplemented }
