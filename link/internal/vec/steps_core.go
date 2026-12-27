@@ -40,8 +40,8 @@ func stepNow(a []string) (bool, stepFn, error) {
 	}
 	ms, err := u64(s)
 	return true, func(x *runCtx) error {
-		if err := x.advance(ms); err != nil {
-			return err
+		if aerr := x.advance(ms); aerr != nil {
+			return aerr
 		}
 		return x.ok("now", x.c.Tick(x.now))
 	}, err
@@ -108,9 +108,9 @@ func stepTx(a []string) (bool, stepFn, error) {
 	}
 	want, err := hexBytes(s)
 	return true, func(x *runCtx) error {
-		n, err := x.c.PollSend(x.buf, x.now)
-		if err != nil {
-			return x.expect("tx", "OK", err)
+		n, perr := x.c.PollSend(x.buf, x.now)
+		if perr != nil {
+			return x.expect("tx", "OK", perr)
 		}
 		if n < 0 || n > len(x.buf) {
 			return x.fail("tx: PollSend returned %d", n)

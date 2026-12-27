@@ -17,8 +17,8 @@ const txBuffer = 1 << 17
 // has no body yet. A function case calls package wire and nothing else.
 func Run(c Case) (err error) {
 	if c.Fn != nil {
-		if err := c.Fn(); err != nil {
-			return fmt.Errorf("%s:%d: case %s: %w | '%s'", c.File, c.Line, c.Name, err, c.FnText)
+		if ferr := c.Fn(); ferr != nil {
+			return fmt.Errorf("%s:%d: case %s: %w | '%s'", c.File, c.Line, c.Name, ferr, c.FnText)
 		}
 		return nil
 	}
@@ -37,7 +37,7 @@ func Run(c Case) (err error) {
 		return &SkipError{SkipNotImplemented}
 	}
 	if err != nil {
-		return fmt.Errorf("%s:%d: case %s: core.New: %v", c.File, c.Line, c.Name, err)
+		return fmt.Errorf("%s:%d: case %s: core.New: %w", c.File, c.Line, c.Name, err)
 	}
 	for _, s := range c.Steps {
 		if err := x.step(s); err != nil {
@@ -45,7 +45,7 @@ func Run(c Case) (err error) {
 		}
 	}
 	if err := x.requireEmpty(); err != nil {
-		return fmt.Errorf("%s:%d: case %s: at the end of the case: %v", c.File, c.Line, c.Name, err)
+		return fmt.Errorf("%s:%d: case %s: at the end of the case: %w", c.File, c.Line, c.Name, err)
 	}
 	return nil
 }
@@ -73,5 +73,5 @@ func (x *runCtx) report(c Case, s Step, err error) error {
 	if s.Macro != "" {
 		line = s.RunLine
 	}
-	return fmt.Errorf("%s:%d: case %s: %v | step '%s' (%s)", c.File, line, c.Name, err, s.Text, s.Where())
+	return fmt.Errorf("%s:%d: case %s: %w | step '%s' (%s)", c.File, line, c.Name, err, s.Text, s.Where())
 }

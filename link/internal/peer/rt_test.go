@@ -95,8 +95,8 @@ func TestRealTimeGrammar(t *testing.T) {
 	a, b := freePort(t), freePort(t)
 	p := startRT(t, a, b)
 	for line, want := range map[string]string{
-		"counters": "err not initialised", "bogus": "err unknown command 'bogus'", "up 0": "err 'up' is a command of the lockstep profile",
-		"publish 0 1 32 be 1 -": "err not initialised", "init A 40 3 4 200 2 3 4 256 17": "err init failed: FLAGS must be 1 over UDP",
+		"counters": errNotInitialised, "bogus": "err unknown command 'bogus'", "up 0": "err 'up' is a command of the lockstep profile",
+		"publish 0 1 32 be 1 -": errNotInitialised, "init A 40 3 4 200 2 3 4 256 17": "err init failed: FLAGS must be 1 over UDP",
 		"init A 23 1 4 200 2 3 4 256 17": "err init refused with -2", "\r": "err empty line",
 	} {
 		p.send(line)
@@ -106,7 +106,7 @@ func TestRealTimeGrammar(t *testing.T) {
 	}
 	p.send("init A 40 1 4 200 2 3 4 256 17")
 	p.send("init A 40 1 4 200 2 3 4 256 17")
-	p.next(t, "err already initialised")
+	p.next(t, errAlreadyInitialised)
 	p.send("quit")
 	p.next(t, "counters 0 1 ")
 	p.next(t, "bye")
@@ -135,7 +135,7 @@ func TestTwoRealTimePeers(t *testing.T) {
 		t.Fatal(got)
 	}
 	a.send("call 0 2 40 60000 12 -")
-	req = strings.Fields(b.next(t, "request "))
+	b.next(t, "request ")
 	a.send("cancel 0 12")
 	a.next(t, "result 12 1 -")
 	b.next(t, "event CALL_CANCELLED")

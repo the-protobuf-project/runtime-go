@@ -2,6 +2,7 @@ package wire
 
 import (
 	"bytes"
+	"errors"
 	"testing"
 )
 
@@ -62,7 +63,7 @@ func TestCOBSErrors(t *testing.T) {
 		in := hx(t, s)
 		dst := []byte{9}
 		got, err := DecodeCOBS(dst, in)
-		if err != ErrCOBS {
+		if !errors.Is(err, ErrCOBS) {
 			t.Errorf("% X: err = %v, want ErrCOBS", in, err)
 		}
 		same(t, "dst after error", got, []byte{9})

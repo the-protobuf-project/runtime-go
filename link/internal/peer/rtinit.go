@@ -8,6 +8,12 @@ import (
 	"github.com/the-protobuf-project/runtime-go/link/core"
 )
 
+// The error lines of the real-time profile for a command before the init and for a second init. interop.md section 2 spells them so, and the C peer says the same.
+const (
+	errNotInitialised     = "err not initialised"     //nolint:misspell // the wording of interop.md
+	errAlreadyInitialised = "err already initialised" //nolint:misspell // the wording of interop.md
+)
+
 // onLine handles one command line; it reports true when init made a link.
 func (r *rtPeer) onLine(line string) bool {
 	c, err := parseCommand(line)
@@ -22,7 +28,7 @@ func (r *rtPeer) onLine(line string) bool {
 	case c.name == "init":
 		return r.init(c.init)
 	case r.conn == nil:
-		r.print("err not initialised")
+		r.print(errNotInitialised)
 	case c.name == "counters":
 		r.print(countersLine(r.h.core))
 	case c.name == "close":
@@ -38,7 +44,7 @@ func (r *rtPeer) onLine(line string) bool {
 func (r *rtPeer) init(p initParams) bool {
 	switch {
 	case r.conn != nil:
-		r.print("err already initialised")
+		r.print(errAlreadyInitialised)
 		return false
 	case p.flags != flagBoundaries:
 		r.print("err init failed: FLAGS must be 1 over UDP")

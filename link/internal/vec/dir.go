@@ -30,7 +30,7 @@ func VerifySums(dir string) error {
 	if err != nil {
 		return err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	listed := map[string]bool{}
 	var bad []string
 	sc := bufio.NewScanner(f)
@@ -75,8 +75,8 @@ func RunDir(dir string) ([]Summary, error) {
 			return out, err
 		}
 		s := Summary{File: filepath.Base(p), Cases: len(cases)}
-		for _, c := range cases {
-			s.Add(Run(c))
+		for i := range cases {
+			s.Add(Run(cases[i]))
 		}
 		out = append(out, s)
 	}

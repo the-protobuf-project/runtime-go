@@ -30,8 +30,8 @@ func stepCallStart(a []string) (bool, stepFn, error) {
 		n, p := ints(kv, "ch", "id", "deadline"), payload(kv)
 		return func(x *runCtx) error {
 			id, err := x.c.Call(n[0], n[1], n[2], p, x.now)
-			if err := x.expect("call", want, err); err != nil {
-				return err
+			if xerr := x.expect("call", want, err); xerr != nil {
+				return xerr
 			}
 			if wantCall >= 0 && id != wantCall {
 				return x.fail("call: expected call id %d, got %d", wantCall, id)

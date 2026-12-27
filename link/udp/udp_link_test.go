@@ -85,7 +85,7 @@ func TestListenWithTwoDevices(t *testing.T) {
 		if devices[i], err = Connect(bg, l.Addr().String(), soak.Config(), WithLocal(local[i])); err != nil {
 			t.Fatal(err)
 		}
-		defer devices[i].Close()
+		t.Cleanup(func() { _ = devices[i].Close() })
 	}
 	ctx, cancel := context.WithTimeout(bg, 10*time.Second)
 	defer cancel()
@@ -95,7 +95,7 @@ func TestListenWithTwoDevices(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer lk.Close()
+		t.Cleanup(func() { _ = lk.Close() })
 		backend[from.String()] = lk
 	}
 	done := make(chan struct{}, len(devices))

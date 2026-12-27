@@ -60,7 +60,7 @@ var securityCounters = map[string]bool{"PLAIN": true, "NO_KEYS": true, "REPLAY":
 
 // counterByName finds a counter by its name in the files.
 func counterByName(name string) (c core.Counter, ok bool) {
-	for i, n := range counterNames {
+	for i, n := range &counterNames {
 		if n == name {
 			return core.Counter(i), true
 		}

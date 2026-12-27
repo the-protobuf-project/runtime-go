@@ -40,7 +40,7 @@ func TestSplitterSplitInput(t *testing.T) {
 			t.Errorf("cut %d: %+v", cut, r)
 		}
 	}
-	var byByte [][]byte
+	byByte := make([][]byte, 0, len(wire))
 	for i := range wire {
 		byByte = append(byByte, wire[i:i+1])
 	}

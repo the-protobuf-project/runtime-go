@@ -11,7 +11,7 @@ import (
 // in full.
 const shownFailures = 8
 
-var caseOf = regexp.MustCompile("^[^:]+:\\d+: case ([a-z0-9_]+):")
+var caseOf = regexp.MustCompile(`^[^:]+:\d+: case ([a-z0-9_]+):`)
 
 // StatusMarkdown writes the report for the engine: the table of Table, then for
 // each file with failures the failed cases and the first failing step of the
@@ -47,7 +47,7 @@ func StatusMarkdown(sums []Summary) string {
 }
 
 func sortedKeys() []string {
-	var k []string
+	k := make([]string, 0, len(defects))
 	for name := range defects {
 		k = append(k, name)
 	}
