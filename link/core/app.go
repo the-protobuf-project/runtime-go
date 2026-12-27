@@ -28,12 +28,27 @@ func (c *Core) Reply(callID, status int, payload []byte, nowMs uint64) error {
 
 // Ping sends a PING on channel 0, allowed in ESTABLISHED and OPEN. Its end is
 // reported through OnResult with call id 0.
-func (c *Core) Ping(nowMs uint64) error { return ErrNotImplemented }
+func (c *Core) Ping(nowMs uint64) error {
+	_, outer := c.begin(nowMs)
+	err := c.ping()
+	c.end(outer)
+	return err
+}
 
 // Close closes the session locally with a reason of 0..255 (spec.md section
 // 8.5). It returns nil in every state; the CLOSE is the next unit PollSend
 // returns, and the state reported is CLOSED at once.
-func (c *Core) Close(reason int, nowMs uint64) error { return ErrNotImplemented }
+func (c *Core) Close(reason int, nowMs uint64) error {
+	if _, err := c.enter(nowMs); err != nil {
+		return err
+	}
+	defer c.rep.rethrow()
+	if reason < 0 || reason > 255 {
+		return ErrInvalidArgument
+	}
+	c.closeLocal(reason)
+	return nil
+}
 
 // Item sends the next ITEM of the request stream of an issued call. The local
 // results are those of spec.md section 6.7, in its order, with ErrWouldBlock
