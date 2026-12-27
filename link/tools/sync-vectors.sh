@@ -28,6 +28,16 @@ else
 fi
 echo "copied $(ls -1 *.linkvec | wc -l | tr -d ' ') files into $dest"
 
+# vectors/noise holds the one entry of the cacophony file for the protocol name of spec
+# section 10.1, with its README and its own SHA256SUMS: data of another project, copied
+# as it is and never edited. The Go test checks the hash before it reads the entry.
+if [ -d "$1/vectors/noise" ]; then
+	rm -rf "$dest/noise"
+	mkdir -p "$dest/noise"
+	cp "$1"/vectors/noise/*.json "$1"/vectors/noise/README.md "$1"/vectors/noise/SHA256SUMS "$dest/noise"/
+	echo "copied the Noise entry into $dest/noise"
+fi
+
 # vectors/pending holds files that no runner of the 16-file checks reads (the MQTT
 # function cases); its copy and its own checksum list stay in a subfolder.
 if [ -d "$1/vectors/pending" ]; then
