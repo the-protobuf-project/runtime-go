@@ -20,6 +20,17 @@ type Summary struct {
 	Lost        uint32 // sessions lost
 }
 
+// nonzero lists the counters that are not 0, by name, for the log of a failed run.
+func nonzero(c link.Counters) string {
+	var s string
+	for i, v := range c {
+		if v != 0 {
+			s += fmt.Sprintf(" %s=%d", core.Counter(i), v)
+		}
+	}
+	return s
+}
+
 // String is the line of the soak: messages, duration, retransmits.
 func (s Summary) String() string {
 	return fmt.Sprintf("messages=%d duration=%s retransmits=%d packets_out=%d sessions_lost=%d",
@@ -50,6 +61,11 @@ func Run(ctx context.Context, t testing.TB, a, b link.Link, p Plan) Summary {
 	cb.Wait()
 	ca.Verify(p)
 	cb.Verify(p)
+	if t.Failed() {
+		for i, l := range []link.Link{a, b} {
+			t.Logf("link %c: %s", 'a'+i, nonzero(l.Counters()))
+		}
+	}
 	s := Summary{Messages: p.Messages(), Duration: elapsed}
 	for _, l := range []link.Link{a, b} {
 		c := l.Counters()

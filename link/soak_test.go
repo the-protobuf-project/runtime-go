@@ -29,7 +29,7 @@ func TestSoakOverAHarshWire(t *testing.T) {
 		t.Skip("the soak takes a minute")
 	}
 	seed := soakSeed()
-	p := newPair(t, soak.Config(), memory.WithImpairment(memory.Harsh(seed)))
+	p := newPair(t, soak.HarshConfig(), memory.WithImpairment(memory.Harsh(seed)))
 	c, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
 	s := soak.Run(c, t, p.a, p.b, soak.Standard())

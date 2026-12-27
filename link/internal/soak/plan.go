@@ -63,6 +63,19 @@ func Config() link.Config {
 	return c
 }
 
+// HarshConfig is [Config] with a fragment window of one, for a wire that loses, delays
+// and reorders a tenth of its units. With a larger window a fragment that overtakes
+// or outlives the first one finds no slot and the message is answered BUSY (spec.md
+// 6.2); nine such answers in a row end it with RESOURCE_EXHAUSTED, or, for a REPLY,
+// leave the caller to wait for its deadline (6.6). Measured over the standard plan:
+// about 1300 BUSY on each side with the default window, none with one, and one run in
+// thirty lost a call or a stream to it. The window of the other tests is untouched.
+func HarshConfig() link.Config {
+	c := Config()
+	link.WithFragWindow(1)(&c)
+	return c
+}
+
 // payload is the message i of a kind: its number, then bytes that depend on both,
 // from 4 to 484 bytes so that some messages are fragmented.
 func payload(kind byte, i int) []byte {
