@@ -15,6 +15,7 @@ roles. What is not built is [at the end](#what-is-not-built).
 | [`link/memory`](memory) | Two ends of a wire in one process, with a seeded bad link | built |
 | [`link/udp`](udp) | UDP datagrams: `Connect`, `Use`, `Listen` | built |
 | [`link/serial`](serial) | A tty (UART, USB CDC, pty) on macOS and Linux | built |
+| [`link/mqtt`](mqtt) | MQTT 5 through a broker (spec 4.7): `Connect` for a device, `Listen` for a host; the only package that imports an MQTT client (paho.golang) | built; no TLS, borrowed client or WebSocket test |
 | [`link/codec/protobuf`](codec/protobuf) | The codec for `proto.Message`, codec id 1 | built |
 | [`link/bluetooth`](bluetooth) | BLE central, the GATT profile of spec 4.6 | skeleton |
 | [`link/can`](can) | SocketCAN and SLCAN | skeleton |
@@ -104,6 +105,7 @@ The examples of the package are compiled with its tests, and the ones over a wir
 | `memory` | `Connect(ctx, wire.A(), cfg)`, `Use` | nothing; a `Wire` of your own, optionally with a seeded impairment | boundaries, integrity, ordered, reliable (an impairment lowers what it breaks) | nothing, or CRC, progress ACKs and the fragment window on a bad wire |
 | `udp` | `Connect(ctx, "host:port", cfg)`, `Use(conn, cfg)`, `Listen` + `Accept` | a UDP socket; a unit of 24 to 1400 bytes (`WithMTU`), the same at both ends | boundaries | CRC trailer, progress ACKs, fragment window |
 | `serial` | `Connect(ctx, "/dev/cu.usbmodem1101", cfg, serial.WithBaud(115200))`, `Use(tty, cfg)` | a tty on macOS or Linux; termios from `golang.org/x/sys/unix` | ordered | COBS frame, CRC trailer, progress ACKs, fragment window |
+| `mqtt` | `Connect(ctx, cfg, mqtt.WithBroker("tcp://host:1883"), mqtt.WithDeviceID("dev-001"))` for a device; `Listen` + `Accept` for a host | an MQTT 5 broker; a unit of 20 to 65535 bytes (`WithUnitSize`, default 1100) cut to the broker's Maximum Packet Size | boundaries, integrity, ordered (not reliable) | progress ACKs, fragment window; no CRC, no frame |
 | `bluetooth` | `Connect`, `Use(client)` | a BLE stack library, not chosen | | not built |
 | `can` | `Connect` | spec section 4.7, not written | | not built |
 

@@ -26,6 +26,7 @@ boundaries), CRC (no integrity), progress ACKs and the fragment window (not reli
 | --- | --- | --- | --- | --- |
 | `memory` | channels in one process, seeded impairment | std | yes | first; the test pair; facts configurable |
 | `udp` | `net.UDPConn` | std | yes | first; boundaries, not integrity-safe (CRC), not reliable; unit 24..1400; `Listen` for many devices |
+| `mqtt` | paho.golang (`paho`, not autopaho) | `github.com/eclipse/paho.golang` | yes | boundaries, integrity, ordered, not reliable; unit 20..65535 cut to the broker's limit; `Listen` for many devices; the only package that imports a client |
 | `serial` | `os.File` + termios, non-blocking, `poll` through the runtime | `golang.org/x/sys` v0.50.0 | yes (11 MB, extracted) | first; stream, ordered; COBS + CRC; macOS `IOSSIOSPEED` for non-standard speeds; a pty pair for tests |
 | `can` Linux | SocketCAN: `unix.Socket(AF_CAN, SOCK_RAW|SOCK_DGRAM, CAN_RAW|CAN_ISOTP)`, `unix.SockaddrCAN` | `golang.org/x/sys` v0.50.0 | yes (the constants and the sockaddr are in it) | needs spec 4.7 (open question 8); virtual `vcan0` for tests |
 | `can` macOS | an SLCAN adapter over `serial` (ASCII frames `T...` / `t...`) | `golang.org/x/sys` through `serial` | yes | no kernel CAN on macOS; the adapter is a serial device |

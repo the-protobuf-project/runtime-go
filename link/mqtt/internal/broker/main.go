@@ -31,6 +31,7 @@ type hook struct {
 	dropEach  int64
 	dupEach   int64
 	maxPacket uint32
+	noWild    bool
 	n         atomic.Int64
 }
 
@@ -44,8 +45,13 @@ func (h *hook) Provides(b byte) bool {
 // OnPacketEncode puts the Maximum Packet Size into the CONNACK: mochi-mqtt
 // enforces the limit but does not advertise it.
 func (h *hook) OnPacketEncode(_ *mqtt.Client, pk packets.Packet) packets.Packet {
-	if pk.FixedHeader.Type == packets.Connack && h.maxPacket > 0 {
-		pk.Properties.MaximumPacketSize = h.maxPacket
+	if pk.FixedHeader.Type == packets.Connack {
+		if h.maxPacket > 0 {
+			pk.Properties.MaximumPacketSize = h.maxPacket
+		}
+		if h.noWild {
+			pk.Properties.WildcardSubAvailable, pk.Properties.WildcardSubAvailableFlag = 0, true
+		}
 	}
 	return pk
 }
@@ -114,7 +120,7 @@ func main() {
 	}
 	quiet := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := mqtt.New(&mqtt.Options{InlineClient: true, Capabilities: caps, Logger: quiet})
-	_ = srv.AddHook(&hook{srv: srv, denySub: *denySub, denyPub: *denyPub, dropEach: *drop, dupEach: *dup, maxPacket: uint32(*maxPacket)}, nil)
+	_ = srv.AddHook(&hook{srv: srv, denySub: *denySub, denyPub: *denyPub, dropEach: *drop, dupEach: *dup, maxPacket: uint32(*maxPacket), noWild: *noWild}, nil)
 	tcp := listeners.NewTCP(listeners.Config{ID: "tcp", Address: *addr})
 	if err := srv.AddListener(tcp); err != nil {
 		fmt.Fprintln(os.Stderr, err)
