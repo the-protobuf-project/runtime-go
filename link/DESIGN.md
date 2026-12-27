@@ -1,9 +1,13 @@
 # Link for Go: design
 
-Status: design for review, with a skeleton that compiles. Every function body returns `ErrNotImplemented`. It is written from `spec.md`
-(sections 1 to 8 and 14), `vectors.md`, `api.md`, `interop.md` and `generator.md` section 12 of the link repository, with the Kotlin
-runtime (a core driven by events and time, a coroutine layer over it) as the model for a managed language and `runtime-go/streams` as
-the house style. No code here is tested against a device. Diagrams are not drawn in this document (list at the end).
+Status: built, except what is named here. Working and tested: `wire`; `core` (1,476 of the 1,665 shared vectors pass and 189 are skipped by name because
+they need security); the program layer (the root package); `codec/protobuf`; the transports `memory`, `udp` and `serial`; the interop peer
+`cmd/linkpeer` (33 tests of the runtime-cpp harness with the C peer in both roles, all passing); and the starter in `examples`: the generated code of
+both roles, a host (`starter_host`, run against the C and the C++ device of runtime-cpp over UDP) and a device. Not built: `bluetooth` and `can` (skeletons
+that return `ErrNotImplemented`), security (spec section 10), and the numeric call id (a call is cancelled by its context). The sections below are the
+design as it was written. The design is written from `spec.md` (sections 1 to 8 and 14), `vectors.md`,
+`api.md`, `interop.md` and `generator.md` section 12 of the link repository, with the Kotlin runtime as the model for a managed language and
+`runtime-go/streams` as the house style. Diagrams are not drawn in this document (list at the end).
 
 This design is split into files of at most 200 lines each, the limit of the repository for hand-written files.
 
@@ -36,7 +40,7 @@ module of its own later. Every package has a `doc.go` (the docs generator checks
 | `internal/vec` | Parser and runner of the `.linkvec` files; used by tests and by the peer | `core`, `wire` |
 | `internal/peer` | The interop peer of `interop.md`: lockstep over a core, real time over a link | `core`, `link`, `udp` |
 | `cmd/linkpeer` | `main` of the peer; built by the harnesses of the C and Kotlin repositories | `internal/peer` |
-| `examples` (later) | A thermometer host and the starter service, a module of its own as `streams/examples` | `link`, `udp` |
+| `examples` | The starter service: generated code of both roles, a host (`starter_host`) and a device, the payload module `_gen`; a module of its own as `streams/examples` | `link`, `udp`, `memory` |
 
 Rules of the tree:
 
