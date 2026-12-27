@@ -83,7 +83,7 @@ func (r *registry) deliver(m Message) error {
 	var taken, full bool
 	for i, s := range subs {
 		c := m
-		if i > 0 { // a subscriber may change what Bytes returns
+		if i < len(subs)-1 { // a subscriber may change what Bytes returns: the last one gets the original, the others copies made before it is out
 			c.data = append([]byte(nil), m.data...)
 		}
 		switch s.offer(c) {
