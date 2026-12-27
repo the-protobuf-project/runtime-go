@@ -91,7 +91,9 @@ func Use(conn net.Conn, cfg link.Config, opts ...Option) (link.Link, error) {
 	if err != nil {
 		return nil, err
 	}
-	return link.Start(t, cfg, link.Borrowed)
+	// The wrapper is the link's own: closing it ends its reader and leaves the
+	// borrowed socket as it was (see sock.Close), so the link owns it.
+	return link.Start(t, cfg, link.Owned)
 }
 
 func use(conn net.Conn, opts []Option) (*sock, error) {
