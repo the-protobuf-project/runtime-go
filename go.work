@@ -11,6 +11,7 @@ use (
 	./events/stream
 	./grpc
 	./interfaces
+	./link
 	./network
 	./observability
 	./rfc
