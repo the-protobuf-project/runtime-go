@@ -97,6 +97,12 @@ func WithNames(n Names, schema uint32) Option {
 // WithCodecs sets the codecs of this side, most preferred first.
 func WithCodecs(codecs ...Codec) Option { return func(c *Config) { c.Codecs = codecs } }
 
+// WithSubscribeBuffer sets the queue of one subscription; a full one answers BUSY.
+func WithSubscribeBuffer(n int) Option { return func(c *Config) { c.SubscribeBuffer = n } }
+
+// WithDeadline sets the deadline of a call whose context and Method have none.
+func WithDeadline(d time.Duration) Option { return func(c *Config) { c.Deadline = d } }
+
 // WithNonce sets the source of the nonces.
 func WithNonce(n core.NonceSource) Option { return func(c *Config) { c.Nonce = n } }
 
