@@ -99,5 +99,7 @@ func Use(tty *os.File, cfg link.Config, opts ...Option) (link.Link, error) {
 	if err != nil {
 		return nil, err
 	}
-	return link.Start(t, cfg, link.Borrowed)
+	// The port is the link's own wrapper: closing it ends its reader and leaves
+	// the borrowed file as it was (see port.Close), so the link owns it.
+	return link.Start(t, cfg, link.Owned)
 }
