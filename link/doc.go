@@ -13,12 +13,14 @@
 //	defer l.Close()
 //	if err := l.WaitOpen(ctx); err != nil { return err }
 //
-//	reading := link.Topic{ID: 32, Channel: 1}
-//	temps, _ := link.Subscribe[Reading](ctx, l, reading)
-//	for r := range temps { fmt.Println(r.CentiC) }
+//	readings, _ := link.Subscribe[[]byte](ctx, l, link.Topic{ID: 32, Channel: 1})
+//	for r := range readings { fmt.Println(string(r)) }
 //
-//	setInterval := link.Method{ID: 33, Channel: 2, Deadline: 2 * time.Second}
-//	got, err := link.Call[Interval, Interval](ctx, l, setInterval, Interval{Ms: 2000})
+//	interval := link.Method{ID: 33, Channel: 2, Deadline: 2 * time.Second}
+//	got, err := link.Call[[]byte, []byte](ctx, l, interval, []byte("2000"))
+//
+// The examples of this package are compiled with its tests; the ones that use a
+// wire in memory run, and their output is checked.
 //
 // # Lifetime
 //
