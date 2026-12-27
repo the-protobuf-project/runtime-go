@@ -112,7 +112,7 @@ func (l *link) OnEvent(e core.Event) {
 		}
 	case core.EventStreamFailed:
 		if sc := l.served[int(e.Arg)]; sc != nil {
-			sc.endRequest(l.statusErr("stream", core.Status(e.Arg2), nil))
+			l.streamFailed(sc, l.statusErr("stream", core.Status(e.Arg2), nil))
 		}
 	default:
 		l.emitSetup(e)

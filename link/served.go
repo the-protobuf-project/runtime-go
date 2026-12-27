@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sync"
 
 	"github.com/the-protobuf-project/runtime-go/link/core"
 )
@@ -22,6 +23,51 @@ type servedCall struct {
 	end    chan struct{}
 	endErr error
 	ended  bool
+
+	// failure is why a message of the call failed for the peer (STREAM_FAILED).
+	// The handler goroutine reads it after the handler returned, the owner sets it.
+	fmu     sync.Mutex
+	failure error
+}
+
+// fail records that a message of the call failed for the peer after its resends
+// (an RITEM or GRANT, spec.md 7.7): the handler is cancelled with err as the cause
+// of its context, its pending Recv returns err, and its REPLY carries the status
+// of err, as the Kotlin layer does. Without it a handler that only sends would go
+// on with a gap in the stream that the caller reads.
+func (sc *servedCall) fail(err error) {
+	sc.fmu.Lock()
+	if sc.failure == nil {
+		sc.failure = err
+	}
+	sc.fmu.Unlock()
+	sc.cancel(err)
+	sc.endRequest(err)
+}
+
+// streamFailed is the owner's part of [servedCall.fail]: the RITEMs of the call that
+// still wait for the channel are refused with err, so that none goes out behind the
+// one that failed and leaves a gap in the stream.
+func (l *link) streamFailed(sc *servedCall, err error) {
+	sc.fail(err)
+	kept := l.waiting[:0]
+	for _, o := range l.waiting {
+		if o.kind == opRItem && o.id == sc.id {
+			o.gone = true
+			o.finish(nil, err)
+			continue
+		}
+		kept = append(kept, o)
+	}
+	clear(l.waiting[len(kept):])
+	l.waiting = kept
+}
+
+// failed returns the failure of the call, or nil.
+func (sc *servedCall) failed() error {
+	sc.fmu.Lock()
+	defer sc.fmu.Unlock()
+	return sc.failure
 }
 
 // endRequest closes the request stream, with err when it did not end well.
@@ -82,7 +128,9 @@ func (l *link) runHandler(h *handler, sc *servedCall, req Request) {
 			resp, err = h.stream(sc.ctx, &Served{l: l, sc: sc, req: req})
 		}
 	}()
-	if sc.ctx.Err() != nil {
+	if f := sc.failed(); f != nil {
+		resp, err = nil, f // the entry stays: the REPLY carries the status that failed
+	} else if sc.ctx.Err() != nil {
 		return // the call ended: the core has freed it and nobody waits for a reply
 	}
 	status, payload := l.replyOf(resp, err)

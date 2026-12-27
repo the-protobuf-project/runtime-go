@@ -11,7 +11,10 @@ import (
 
 // Served is one streaming call as its handler sees it, untyped. ctx of the
 // handler ends as for a [Handler]: context.Cause says why (context.Canceled,
-// context.DeadlineExceeded, [ErrUnavailable] or [ErrClosed]).
+// context.DeadlineExceeded, [ErrUnavailable] or [ErrClosed]) and, when the peer
+// refused an RITEM or GRANT after every resend (STREAM_FAILED), the [*StatusError]
+// with the status RESOURCE_EXHAUSTED: the handler is cancelled and the REPLY
+// carries that status.
 type Served struct {
 	l   *link
 	sc  *servedCall
