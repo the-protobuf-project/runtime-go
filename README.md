@@ -76,6 +76,7 @@ comes with them. The summaries are the packages' own docs, collected by
 | [`events/stream`](events/stream) | Publishes events to a broker through runtime-go's streams contract. |
 | [`grpc`](grpc) | Serves one service over gRPC, a REST gateway, MCP and A2A from a single server. |
 | [`interfaces`](interfaces) | The generic gRPC layer between a protorm-generated service and a store.Driver. |
+| [`link`](link) | The Go runtime of Link, a small message link between a device and anything else. |
 | [`network`](network) | Provides GraphQL, HTTP and WebSocket clients behind one factory. |
 | [`observability`](observability) | Wires runtime-go modules to the telemetry-go SDK. |
 | [`rfc`](rfc) | Converts between the wire formats the IETF specified for contacts and calendars and the protobuf schemas that model them. |
@@ -384,6 +385,50 @@ book, err := svc.Get(ctx, "Book", "books/dune") // ErrNotFound -> codes.NotFound
 | Package | What it does |
 | --- | --- |
 | [`interfaces/adapter`](interfaces/adapter) | The generic gRPC layer between a protorm-generated service and a store.Driver. |
+
+</details>
+
+<details>
+<summary><b>link</b> (10 packages)</summary>
+
+**Install**
+
+```sh
+go get github.com/the-protobuf-project/runtime-go/link
+```
+
+**Usage**
+
+```go
+l, err := udp.Connect(ctx, "192.0.2.7:4000", link.NewConfig())
+if err != nil { return err }
+defer l.Close()
+if err := l.WaitOpen(ctx); err != nil { return err }
+
+reading := link.Topic{ID: 32, Channel: 1}
+temps, _ := link.Subscribe[Reading](ctx, l, reading)
+for r := range temps { fmt.Println(r.CentiC) }
+
+setInterval := link.Method{ID: 33, Channel: 2, Deadline: 2 * time.Second}
+got, err := link.Call[Interval, Interval](ctx, l, setInterval, Interval{Ms: 2000})
+```
+
+| Package | What it does |
+| --- | --- |
+| [`link`](link) | The Go runtime of Link, a small message link between a device and anything else: packets HELLO, DATA, ACK and SEALED, channels, acknowledged and best-effort messages, calls with deadlines and cancel, and streaming with credit. |
+| [`link/bluetooth`](link/bluetooth) | The Link transport over Bluetooth Low Energy, with this side as the central (spec.md section 4.6): it scans for the Link service, connects, discovers the two characteristics, subscribes, and writes one packet per write. |
+| [`link/can`](link/can) | The Link transport over a CAN bus: SocketCAN on Linux and a USB adapter on macOS. |
+| [`link/codec/protobuf`](link/codec/protobuf) | The Link codec for protocol buffers, codec id 1. |
+| [`link/core`](link/core) | The Link state machine and nothing else. |
+| [`link/memory`](link/memory) | The Link transport over two ends of a wire in one process: the test pair of spec.md section 4.5, and the way to run two links against each other without a socket. |
+| [`link/serial`](link/serial) | The Link transport over a serial line: a UART, a USB CDC device or a pty, on macOS and Linux (spec.md section 4.5). |
+| [`link/transport`](link/transport) | Defines what Link needs of everything under it: BLE GATT, a serial port, UDP, CAN, a test pair. |
+| [`link/udp`](link/udp) | The Link transport over UDP datagrams: one packet per datagram, a CRC trailer added by Link, progress ACKs and a unit of 24 to 1400 bytes (spec.md section 4.5). |
+| [`link/wire`](link/wire) | The byte layer of Link: pure functions on byte slices, with no state beyond the stream splitter, no clock and no I/O. |
+
+Examples and tools:
+
+- [`link/cmd/linkpeer`](link/cmd/linkpeer): The Go peer of the Link interop test.
 
 </details>
 
