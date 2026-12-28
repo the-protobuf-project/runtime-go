@@ -56,7 +56,7 @@ func (b *Bus) LoseID(id uint32, untilMs uint64) {
 	b.faults.loseID[id] = untilMs * 1000
 }
 
-// CorruptNext changes the last data byte of the next frame of the node: it is delivered as a good
+// CorruptNext changes the middle data byte of the next frame of the node: it is delivered as a good
 // frame, as when a corruption passes the CRC of the frame (spec.md 4.8, "Facts: integrity").
 func (b *Bus) CorruptNext(node int) {
 	b.mu.Lock()
@@ -109,7 +109,7 @@ func (f *faults) apply(node int, fr can.Frame, endUs uint64) (can.Frame, bool) {
 	default:
 		if f.corrupt[node] > 0 && len(fr.Data) > 0 {
 			f.corrupt[node]--
-			fr.Data[len(fr.Data)-1] ^= 0x01
+			fr.Data[len(fr.Data)/2] ^= 0x01
 		}
 		return fr, true
 	}

@@ -55,7 +55,9 @@ func (b *Bus) pump(limitUs uint64) {
 		if b.cur.endUs >= limitUs && !b.immediate {
 			return
 		}
-		b.finish()
+		if !b.finish() && b.immediate {
+			return // nobody acknowledged: the frame stays queued, and nothing here would end the retries
+		}
 	}
 }
 
@@ -100,8 +102,9 @@ func (b *Bus) start(limitUs uint64) bool {
 	return true
 }
 
-// finish ends the frame on the bus: the ACK slot, the confirmation and the delivery.
-func (b *Bus) finish() {
+// finish ends the frame on the bus: the ACK slot, the confirmation and the delivery. It is false
+// when no node set the ACK.
+func (b *Bus) finish() bool {
 	c := b.cur
 	b.cur = nil
 	b.freeUs = c.endUs
@@ -118,7 +121,7 @@ func (b *Bus) finish() {
 			n.ackError()
 			b.freeUs += uint64(errorFrameBits) * 1_000_000 / uint64(b.rate)
 		}
-		return
+		return false
 	}
 	q := n.txq[0]
 	n.txq = n.txq[1:]
@@ -136,6 +139,7 @@ func (b *Bus) finish() {
 			h.receive(f)
 		}
 	}
+	return true
 }
 
 // receive puts a frame in the receive queue, or lost when it is full.

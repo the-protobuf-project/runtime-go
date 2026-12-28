@@ -38,12 +38,18 @@ type ends struct {
 // them for two links and waits for the session. extra are the options of both ends.
 func open(t testing.TB, bus *sim.Bus, c link.Config, extra ...can.Option) *ends {
 	t.Helper()
+	return openAt(t, bus, c, 0x100, 0x101, extra...)
+}
+
+// openAt is open with the identifiers a sends on (tx) and receives on (rx); b has them the other way round.
+func openAt(t testing.TB, bus *sim.Bus, c link.Config, tx, rx uint32, extra ...can.Option) *ends {
+	t.Helper()
 	e := &ends{sa: &can.Stats{}, sb: &can.Stats{}, na: bus.Node(), nb: bus.Node()}
 	var err error
-	if e.a, err = can.Use(e.na, c, append([]can.Option{can.WithIDs(0x100, 0x101), can.WithStats(e.sa)}, extra...)...); err != nil {
+	if e.a, err = can.Use(e.na, c, append([]can.Option{can.WithIDs(tx, rx), can.WithStats(e.sa)}, extra...)...); err != nil {
 		t.Fatal(err)
 	}
-	if e.b, err = can.Use(e.nb, c, append([]can.Option{can.WithIDs(0x101, 0x100), can.WithStats(e.sb)}, extra...)...); err != nil {
+	if e.b, err = can.Use(e.nb, c, append([]can.Option{can.WithIDs(rx, tx), can.WithStats(e.sb)}, extra...)...); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = e.a.Close(); _ = e.b.Close() })
