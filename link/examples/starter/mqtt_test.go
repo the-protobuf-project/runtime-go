@@ -2,6 +2,7 @@ package starter_test
 
 import (
 	"bufio"
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,7 +25,7 @@ type proc struct {
 // start runs a program and collects its lines (stdout and stderr) until it ends.
 func start(t *testing.T, name string, args ...string) *proc {
 	t.Helper()
-	cmd := exec.Command(name, args...)
+	cmd := exec.CommandContext(context.Background(), name, args...)
 	pipe, err := cmd.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -89,7 +90,7 @@ func (p *proc) text() string {
 func build(t *testing.T, dir, out, pkg, module string) string {
 	t.Helper()
 	exe := filepath.Join(dir, out)
-	cmd := exec.Command("go", "build", "-o", exe, pkg)
+	cmd := exec.CommandContext(context.Background(), "go", "build", "-o", exe, pkg)
 	cmd.Dir = module
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOPROXY=off", "GOFLAGS=-mod=mod")
 	if b, err := cmd.CombinedOutput(); err != nil {
