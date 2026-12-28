@@ -32,7 +32,9 @@ type Recorder struct {
 	calls    map[callKey]*Record
 	sent     map[space][]*Record
 	received map[space]*Record
-	done     []Record
+	ring     []Record // the finished records, a ring of keep: the oldest is at head
+	head     int
+	scratch  []Record // the records that one event finished, reused
 }
 
 // NewRecorder returns a recorder that keeps the newest keep finished records
@@ -50,7 +52,19 @@ func NewRecorder(keep int, onFinished func(Record)) *Recorder {
 func (r *Recorder) Finished() []Record {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return append([]Record(nil), r.done...)
+	out := make([]Record, 0, len(r.ring))
+	out = append(out, r.ring[r.head:]...)
+	return append(out, r.ring[:r.head]...)
+}
+
+// keepOne puts a finished record in the ring, in place of the oldest when it is full.
+func (r *Recorder) keepOne(f Record) {
+	if len(r.ring) < r.keep {
+		r.ring = append(r.ring, f)
+		return
+	}
+	r.ring[r.head] = f
+	r.head = (r.head + 1) % r.keep
 }
 
 // Open returns the number of calls and publishes that have started and are not finished.
@@ -66,33 +80,34 @@ func (r *Recorder) Open() int {
 
 // Trace folds one event; it implements [Tracer].
 func (r *Recorder) Trace(e Event) {
-	var fin []Record
 	r.mu.Lock()
+	fin := r.scratch[:0]
 	switch {
 	case e.Code == SessionLost:
-		fin = r.lost()
+		fin = r.lost(fin)
 	case e.Code < Start || e.Code > Done:
 	case e.Kind == 0:
-		fin = r.publish(e)
+		fin = r.publish(e, fin)
 	case e.Kind <= 3:
-		fin = r.call(e)
+		fin = r.call(e, fin)
 	}
 	for _, f := range fin {
-		r.done = append(r.done, f)
+		r.keepOne(f)
 	}
-	if over := len(r.done) - r.keep; over > 0 {
-		r.done = append(r.done[:0], r.done[over:]...)
+	r.scratch = fin[:0]
+	var again []Record
+	if r.onDone != nil && len(fin) > 0 {
+		again = append(again, fin...) // the callback runs outside the lock, while the next event may reuse the scratch
 	}
 	r.mu.Unlock()
-	if r.onDone != nil {
-		for _, f := range fin {
-			r.onDone(f)
-		}
+	for _, f := range again {
+		r.onDone(f)
 	}
 }
 
 func opened(e Event, kind RecordKind) *Record {
-	rec := &Record{Kind: kind, Side: e.Side, CallID: e.CallID, Channel: e.Channel, Acked: e.AckReq == 1}
+	rec := &Record{Kind: kind, Side: e.Side, CallID: e.CallID, Channel: e.Channel, Acked: e.AckReq == 1,
+		Moments: make([]Event, 0, 8)} // a call has up to eight moments: one allocation
 	rec.CallerNonce, rec.CalleeNonce = e.MyNonce, e.PeerNonce
 	if e.Side == 1 {
 		rec.CallerNonce, rec.CalleeNonce = e.PeerNonce, e.MyNonce
@@ -107,7 +122,7 @@ func (rec *Record) add(e Event) {
 	}
 }
 
-func (r *Recorder) call(e Event) []Record {
+func (r *Recorder) call(e Event, fin []Record) []Record {
 	caller := e.MyNonce
 	if e.Side == 1 {
 		caller = e.PeerNonce
@@ -119,20 +134,20 @@ func (r *Recorder) call(e Event) []Record {
 		r.calls[key] = rec
 	}
 	if rec == nil {
-		return nil
+		return fin
 	}
 	rec.add(e)
 	if e.Code != Done {
-		return nil
+		return fin
 	}
 	delete(r.calls, key)
-	return []Record{*rec}
+	return append(fin, *rec)
 }
 
-func (r *Recorder) publish(e Event) []Record {
+func (r *Recorder) publish(e Event, fin []Record) []Record {
 	sp := space{e.Channel, e.AckReq == 1}
 	if e.Side == 1 {
-		return r.receive(sp, e)
+		return r.receive(sp, e, fin)
 	}
 	q := r.sent[sp]
 	if e.Code == Start {
@@ -140,7 +155,7 @@ func (r *Recorder) publish(e Event) []Record {
 		r.sent[sp] = q
 	}
 	if len(q) == 0 {
-		return nil
+		return fin
 	}
 	rec := q[0]
 	if e.Code == Start {
@@ -151,14 +166,13 @@ func (r *Recorder) publish(e Event) []Record {
 		rec.Seq = e.Seq
 	}
 	if e.Code != Done {
-		return nil
+		return fin
 	}
 	r.sent[sp] = q[1:]
-	return []Record{*rec}
+	return append(fin, *rec)
 }
 
-func (r *Recorder) receive(sp space, e Event) []Record {
-	var fin []Record
+func (r *Recorder) receive(sp space, e Event, fin []Record) []Record {
 	if e.Code == In {
 		if old := r.received[sp]; old != nil { // the handler of the one before did not end
 			fin = append(fin, *old)
@@ -179,8 +193,7 @@ func (r *Recorder) receive(sp space, e Event) []Record {
 	return fin
 }
 
-func (r *Recorder) lost() []Record {
-	var fin []Record
+func (r *Recorder) lost(fin []Record) []Record {
 	for sp, q := range r.sent {
 		for _, rec := range q {
 			rec.Lost = true

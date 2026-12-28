@@ -46,12 +46,11 @@ func (c *Core) deliverRequest(ch int, h *wire.Header, payload []byte, now uint64
 	}
 	e.state, e.channel = ssHandling, ch
 	e.timerAt = plus(now, uint64(h.DeadlineMs))
-	own := c.tr.t != nil && !c.tr.above // else the layer above reports the handler (TraceHandler)
-	if own {
+	if c.tr.t != nil { // the hand-over is the begin of the handler, also when the layer above runs it elsewhere
 		c.traceHandler(trace.HandlerBegin, uint8(ch), wire.KindRequest, h, nil)
 	}
 	err := c.rep.request(Request{Channel: ch, ID: h.ID, CallID: h.CallID, DeadlineMs: h.DeadlineMs, Payload: payload})
-	if own {
+	if c.tr.t != nil && (!c.tr.above || err != nil) { // else the layer above reports the end (TraceHandler)
 		c.traceHandler(trace.HandlerEnd, uint8(ch), wire.KindRequest, h, err)
 	}
 	if e.state == ssReplying {

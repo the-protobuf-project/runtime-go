@@ -53,8 +53,9 @@ type Config struct {
 	Trace     trace.Tracer
 	TraceMask trace.Mask
 	// TraceHandlersAbove says that the layer above runs the handlers of REQUESTs
-	// elsewhere and reports them with [Core.TraceHandler]: the core then does not
-	// bracket the callback of a REQUEST with HANDLER_BEGIN and HANDLER_END.
+	// elsewhere and reports their end with [Core.TraceHandler]: the core then
+	// emits HANDLER_BEGIN when it hands a REQUEST over, but HANDLER_END only for a
+	// REQUEST the callback refused.
 	TraceHandlersAbove bool
 }
 

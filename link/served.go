@@ -116,7 +116,6 @@ func (l *link) runHandler(h *handler, sc *servedCall, req Request) {
 		resp any
 		err  error
 	)
-	l.traceHandler(true, sc, req.ID, l.traceAt())
 	func() {
 		defer func() {
 			if p := recover(); p != nil {

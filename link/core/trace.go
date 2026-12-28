@@ -68,8 +68,9 @@ func (c *Core) traceSession(code trace.Code, aux int) {
 }
 
 // TraceHandler tells the hook that the handler of the served call callID, which
-// a layer above the core runs elsewhere (a goroutine of its own), begins or
-// ends; status is the result as an ACK status (0 OK) of an end, and atNs the
+// a layer above the core runs elsewhere (a goroutine of its own), ends (the core
+// itself reports the begin, at the hand-over; a layer that begins on its own
+// may say so with begin); status is the result as an ACK status (0 OK) of an end, and atNs the
 // stamp of the moment, 0 for the layer of the hook to stamp. It is for a core
 // built with [Config.TraceHandlersAbove] and, like every call into the core, not
 // for a callback: it returns [ErrBadState] inside one.
