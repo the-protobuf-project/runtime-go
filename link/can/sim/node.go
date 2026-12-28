@@ -58,6 +58,13 @@ func (n *Node) SetRxQueue(q int, drainMs uint64) {
 	n.rxCap, n.drainMs = q, drainMs
 }
 
+// SetTxQueue sets the frames the transmit queue holds (16 at first); a Write that finds it full is [can.ErrQueueFull].
+func (n *Node) SetTxQueue(q int) {
+	n.b.mu.Lock()
+	defer n.b.mu.Unlock()
+	n.txCap = q
+}
+
 // SetCaps sets what the node says it can do; no CapFD makes it a classic controller.
 func (n *Node) SetCaps(c can.Caps) {
 	n.b.mu.Lock()

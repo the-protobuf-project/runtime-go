@@ -55,6 +55,8 @@ type Driver struct {
 	curFC     bool   // ... and it is an FC
 	seq       uint32 // the tag of that frame
 	fcPending bool
+	held      []byte // a frame of the unit that the port refused for room: offered again at each pass
+	retryAt   uint64 // when the refused frame is offered again at the latest
 	fc        [3]byte
 	fcWait    bool
 	fcAt      uint64
@@ -89,7 +91,7 @@ func newDriver(port Port, o options) (*Driver, error) {
 	if d.rx, err = isotp.NewReceiver(o.maxPacket, o.bs, o.stmin, &d.ctr); err != nil {
 		return nil, err
 	}
-	d.fcAt = isotp.NoTime
+	d.fcAt, d.retryAt = isotp.NoTime, isotp.NoTime
 	if st := port.State(); st == BusOff || st == Stopped {
 		d.busOff = st == BusOff
 		d.recoverAt = o.clock.Now() + d.backoff*b2u(d.busOff && port.Caps()&CapAutoRecover == 0)

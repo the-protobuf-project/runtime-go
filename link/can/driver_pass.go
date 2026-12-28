@@ -30,7 +30,7 @@ func (d *Driver) Pass(now uint64) {
 
 // Due is the time the driver next needs a pass (a timer, STmin, a recovery), or [isotp.NoTime].
 func (d *Driver) Due() uint64 {
-	t := min(d.tx.Due(), d.rx.Due(), d.recoverAt)
+	t := min(d.tx.Due(), d.rx.Due(), d.recoverAt, d.retryAt)
 	if d.fcWait && d.fcAt != isotp.NoTime {
 		t = min(t, d.fcAt+isotp.TimeoutMS)
 	}
@@ -83,7 +83,7 @@ func (d *Driver) onSent(now uint64, ev Event) {
 func (d *Driver) goDown() {
 	d.tx.Abort()
 	d.rx.Abort()
-	d.queue, d.fcPending, d.fcWait, d.fcAt, d.inflight = nil, false, false, isotp.NoTime, false
+	d.queue, d.fcPending, d.fcWait, d.fcAt, d.inflight, d.held = nil, false, false, isotp.NoTime, false, nil
 	d.port.Abort()
 	if d.up {
 		d.up = false
@@ -124,7 +124,7 @@ func (d *Driver) timers(now uint64) {
 	if d.fcWait && d.fcAt != isotp.NoTime && now-d.fcAt >= isotp.TimeoutMS { // N_Ar
 		d.ctr.NAr++
 		d.rx.Abort()
-		d.fcWait, d.fcAt = false, isotp.NoTime
+		d.fcPending, d.fcWait, d.fcAt = false, false, isotp.NoTime // a pending FC is dropped
 	}
 	if d.ctr.NAs != as || d.ctr.NAr != ar { // a frame is stuck in the port: the trailer makes it harmless if it goes out later
 		d.port.Abort()
@@ -136,30 +136,5 @@ func (d *Driver) timers(now uint64) {
 		if d.port.Recover() != nil {
 			d.recoverAt = now + d.backoff
 		}
-	}
-}
-
-// toPort gives the port the next frame: the FC first, then the next frame of the unit.
-func (d *Driver) toPort(now uint64) {
-	if !d.up || d.inflight {
-		return
-	}
-	fc, data := d.fcPending, d.fc[:]
-	if !fc {
-		var ok bool
-		if data, ok = d.tx.Next(now); !ok {
-			return
-		}
-	}
-	d.seq++
-	err := d.port.Write(Frame{ID: d.o.tx, Ext: d.o.ext, FD: d.o.fd, BRS: d.o.brs, Data: data}, d.seq)
-	switch {
-	case err == nil:
-		d.inflight, d.curFC, d.fcPending = true, fc, false
-		if fc {
-			d.fcWait, d.fcAt = true, now
-		}
-	case !fc: // the port refused: this unit is lost, as on any binding that is not reliable
-		d.tx.Abort()
 	}
 }
