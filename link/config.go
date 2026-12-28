@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/the-protobuf-project/runtime-go/link/core"
+	"github.com/the-protobuf-project/runtime-go/link/trace"
 )
 
 // NoStreaming is the value of [Config.StreamWindow] that turns streaming off.
@@ -61,6 +62,10 @@ type Config struct {
 	// Link's own way of combining the standard parts needs an independent review
 	// before a product relies on it (spec.md section 10.8).
 	Security *Security
+	// Trace is the hook of the call tracing and TraceMask the groups of events
+	// it gets; see [WithTrace]. Off by default.
+	Trace     trace.Tracer
+	TraceMask trace.Mask
 }
 
 // Security is the security configuration: the provider of the primitives, the

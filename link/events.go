@@ -17,6 +17,7 @@ const (
 	EventTransportFault                       // the transport failed; the next Up starts a new session
 	EventSecurityRefused                      // a handshake was refused, given or received; Status is the refusal (spec.md sections 8.6, 10.3)
 	EventSecurityDiffers                      // this side is protected and the peer's HELLO says it is not (spec.md section 8.2)
+	EventTraceFault                           // the hook of the call tracing panicked; the panic was contained and the link goes on
 )
 
 // Event is one notice of a link.

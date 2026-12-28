@@ -1,5 +1,7 @@
 package core
 
+import "github.com/the-protobuf-project/runtime-go/link/trace"
+
 // NoDeadline is what NextDeadline returns when no timer is running.
 const NoDeadline = ^uint64(0)
 
@@ -44,6 +46,16 @@ type Config struct {
 	// nil: the crypto interface, the key lookup and the key_id of its own
 	// handshakes. A nil Security is an off side. New copies the struct.
 	Security *Security
+	// Trace is the hook of the call tracing, nil for none; TraceMask chooses the
+	// groups of events it gets, 0 for none. With either off every site of the
+	// core costs one nil check. The hook runs inside the entry point that caused
+	// the event, with no lock, and must not block or call the core.
+	Trace     trace.Tracer
+	TraceMask trace.Mask
+	// TraceHandlersAbove says that the layer above runs the handlers of REQUESTs
+	// elsewhere and reports them with [Core.TraceHandler]: the core then does not
+	// bracket the callback of a REQUEST with HANDLER_BEGIN and HANDLER_END.
+	TraceHandlersAbove bool
 }
 
 // NonceSource gives the nonce of each handshake restart (spec.md section 8.1).

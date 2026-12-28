@@ -21,6 +21,7 @@ type Core struct {
 	ch     chanLayer
 	calls  callLayer
 	sec    secState // the security state; unused by an off side (spec.md section 10)
+	tr     tracing  // the call tracing: off unless Config.Trace is set
 
 	rxSealed bool   // the packet being processed came out of a SEALED packet
 	setupAt  uint64 // deadline of the setup timeout
@@ -54,6 +55,7 @@ func New(cfg Config, facts Facts, nonces NonceSource, l Listener) (*Core, error)
 	cfg.Codecs = append([]uint8(nil), cfg.Codecs...)
 	c := &Core{cfg: cfg, lim: lim, bind: newBinding(facts), nonces: nonces, setupAt: never}
 	c.rep.l = l
+	c.tr.init(&cfg)
 	c.sec.init(cfg.Security, lim.maxPacket)
 	c.s.txCodec, c.s.rxCodec = -1, -1
 	c.hello.init()

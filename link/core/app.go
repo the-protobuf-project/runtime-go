@@ -1,10 +1,15 @@
 package core
 
+// Every call below returns [ErrBadState] while the hook of the call tracing runs.
+
 // Publish queues a publish on channel (1..Channels-1) with topic id (32 and
 // above). An acknowledged one reports its final status through OnResult with
 // call id 0. The payload is copied. The local results are those of spec.md
 // section 6.7, in its order.
 func (c *Core) Publish(channel, id int, acknowledged bool, payload []byte, nowMs uint64) error {
+	if c.tr.in {
+		return ErrBadState
+	}
 	_, outer := c.begin(nowMs)
 	err := c.publish(channel, id, acknowledged, payload)
 	c.end(outer)
@@ -14,6 +19,9 @@ func (c *Core) Publish(channel, id int, acknowledged bool, payload []byte, nowMs
 // Call starts a call. deadlineMs is relative, 1..2097151, counted from now. The
 // call ends with OnResult; on success the call id is returned, else 0.
 func (c *Core) Call(channel, id, deadlineMs int, payload []byte, nowMs uint64) (int, error) {
+	if c.tr.in {
+		return 0, ErrBadState
+	}
 	now, outer := c.begin(nowMs)
 	callID, err := c.issueCall(channel, id, deadlineMs, payload, now)
 	c.end(outer)
@@ -24,6 +32,9 @@ func (c *Core) Call(channel, id, deadlineMs int, payload []byte, nowMs uint64) (
 // and sends a CANCEL when spec.md section 7.4 says one is needed. It returns
 // [ErrNotFound] for a call that never existed, was completed or was freed.
 func (c *Core) Cancel(callID int, nowMs uint64) error {
+	if c.tr.in {
+		return ErrBadState
+	}
 	_, outer := c.begin(nowMs)
 	err := c.cancelCall(callID)
 	c.end(outer)
@@ -34,6 +45,9 @@ func (c *Core) Cancel(callID int, nowMs uint64) error {
 // otherwise), payload the response when 0, else optional detail. A reply made
 // before this side is OPEN returns [ErrNotOpen] and keeps the call.
 func (c *Core) Reply(callID, status int, payload []byte, nowMs uint64) error {
+	if c.tr.in {
+		return ErrBadState
+	}
 	_, outer := c.begin(nowMs)
 	err := c.replyCall(callID, status, payload)
 	c.end(outer)
@@ -43,6 +57,9 @@ func (c *Core) Reply(callID, status int, payload []byte, nowMs uint64) error {
 // Ping sends a PING on channel 0, allowed in ESTABLISHED and OPEN. Its end is
 // reported through OnResult with call id 0.
 func (c *Core) Ping(nowMs uint64) error {
+	if c.tr.in {
+		return ErrBadState
+	}
 	_, outer := c.begin(nowMs)
 	err := c.ping()
 	c.end(outer)
@@ -68,6 +85,9 @@ func (c *Core) Close(reason int, nowMs uint64) error {
 // results are those of spec.md section 6.7, in its order, with ErrWouldBlock
 // when there is no credit.
 func (c *Core) Item(callID int, payload []byte, nowMs uint64) error {
+	if c.tr.in {
+		return ErrBadState
+	}
 	_, outer := c.begin(nowMs)
 	err := c.item(callID, payload)
 	c.end(outer)
@@ -77,6 +97,9 @@ func (c *Core) Item(callID int, payload []byte, nowMs uint64) error {
 // End closes the request stream of an issued call with one END, behind the
 // last ITEM. A second END is [ErrInvalidArgument].
 func (c *Core) End(callID int, nowMs uint64) error {
+	if c.tr.in {
+		return ErrBadState
+	}
 	_, outer := c.begin(nowMs)
 	err := c.endStream(callID)
 	c.end(outer)
@@ -86,6 +109,9 @@ func (c *Core) End(callID int, nowMs uint64) error {
 // RItem sends the next RITEM of the reply stream of a served call. The callee
 // ends the stream with Reply (status 0, no payload).
 func (c *Core) RItem(callID int, payload []byte, nowMs uint64) error {
+	if c.tr.in {
+		return ErrBadState
+	}
 	_, outer := c.begin(nowMs)
 	err := c.ritem(callID, payload)
 	c.end(outer)
@@ -97,6 +123,9 @@ func (c *Core) RItem(callID int, payload []byte, nowMs uint64) error {
 // (spec.md section 7.7 rule 2); a GRANT or RGRANT is built when enough credit
 // is free.
 func (c *Core) Consume(side Side, callID, n int, nowMs uint64) error {
+	if c.tr.in {
+		return ErrBadState
+	}
 	_, outer := c.begin(nowMs)
 	err := c.consumeItems(side, callID, n)
 	c.end(outer)

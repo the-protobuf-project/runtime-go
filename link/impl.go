@@ -81,7 +81,7 @@ func newLink(tr transport.Transport, cfg Config, own Ownership) (*link, error) {
 	for _, k := range r.Codecs {
 		l.codecs[k.ID()] = k
 	}
-	cc := r.coreConfig()
+	cc := l.tracedCore(r.coreConfig())
 	l.window = cc.StreamWindow
 	facts := tr.Facts()
 	if l.c, err = core.New(cc, facts, r.Nonce, l); err != nil {

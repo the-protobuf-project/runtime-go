@@ -1,5 +1,7 @@
 package core
 
+import "github.com/the-protobuf-project/runtime-go/link/trace"
+
 // peerSizes are the sizes of the peer's last valid HELLO (section 8.1).
 type peerSizes struct {
 	maxPacket, maxMessage, fragWindow int
@@ -105,6 +107,7 @@ func (c *Core) open(agreed int) {
 		c.s.state = StateOpen
 		c.setupAt = never
 		c.ctr[SessionsOpened]++
+		c.traceSession(trace.SessionOpen, agreed)
 		c.rep.event(EventOpen, int32(agreed), 0)
 	}
 }
@@ -124,6 +127,7 @@ func (c *Core) enterHello() {
 // endSession leaves the session for state next; cause 0 reports nothing.
 func (c *Core) endSession(next State, cause LostCause) {
 	existed := c.s.isOpenSession()
+	c.freeze() // the events of this loss carry the nonces of the session that ends
 	var fresh uint32
 	if next == StateHello {
 		fresh = c.freshNonce()
@@ -144,7 +148,9 @@ func (c *Core) endSession(next State, cause LostCause) {
 		c.sessionEnded()
 		c.rep.release()
 		if cause != 0 {
+			c.traceSession(trace.SessionLost, int(cause))
 			c.rep.event(EventLost, int32(cause), 0)
 		}
 	}
+	c.thaw()
 }
