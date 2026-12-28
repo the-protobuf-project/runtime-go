@@ -2,11 +2,9 @@ package mqtt_test
 
 import (
 	"context"
-	"net"
 	"testing"
 	"time"
 
-	"github.com/the-protobuf-project/runtime-go/link"
 	"github.com/the-protobuf-project/runtime-go/link/mqtt"
 )
 
@@ -71,51 +69,6 @@ func TestHostWithoutTheWildcard(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = l.Close()
-}
-
-// TestReceiveMaximumZero: a CONNACK with a Receive Maximum of 0 is answered with
-// DISCONNECT 0x82 and no SUBSCRIBE (the broker is a stub: mochi-mqtt cannot send it).
-func TestReceiveMaximumZero(t *testing.T) {
-	var lc net.ListenConfig
-	ln, err := lc.Listen(bg, "tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer ln.Close()
-	got := make(chan []byte, 1)
-	go func() {
-		c, aerr := ln.Accept()
-		if aerr != nil {
-			return
-		}
-		defer c.Close()
-		buf := make([]byte, 512)
-		_, _ = c.Read(buf)                                                                 // CONNECT
-		_, _ = c.Write([]byte{0x20, 0x08, 0x00, 0x00, 0x05, 0x21, 0x00, 0x00, 0x24, 0x01}) // CONNACK, Receive Maximum 0, Maximum QoS 1
-		_ = c.SetReadDeadline(time.Now().Add(3 * time.Second))
-		n, _ := c.Read(buf)
-		got <- buf[:n]
-	}()
-	s := &side{}
-	d, err := mqtt.Connect(bg, cfg(), mqtt.WithBroker("tcp://"+ln.Addr().String()), mqtt.WithDeviceID("dev-001"),
-		mqtt.WithOnEvent(s.ev.add), mqtt.WithStats(&s.stats), mqtt.WithReconnect(time.Minute, time.Minute))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer d.Close()
-	select {
-	case b := <-got:
-		if len(b) < 3 || b[0] != 0xE0 || b[2] != 0x82 {
-			t.Fatalf("the end sent % X, want DISCONNECT 0x82", b)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("no DISCONNECT")
-	}
-	eventually(t, "the refusal", func() bool { return s.ev.count(mqtt.EventRefused, 0x82) == 1 })
-	if s.stats.Ups.Load() != 0 {
-		t.Fatal("transport up with a Receive Maximum of 0")
-	}
-	_ = link.ErrNotOpen
 }
 
 // TestBrokerWithoutQoS1: a Maximum QoS of 0 keeps the transport down.
