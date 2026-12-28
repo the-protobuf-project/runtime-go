@@ -17,9 +17,10 @@ type adapter struct {
 	mu     sync.Mutex
 	open   bool
 	buf    []byte
-	cmds   []string // every line it was given that is not a frame
-	frames []string // every frame line it was given
-	closed sync.Once
+	cmds   []string   // every line it was given that is not a frame
+	frames []string   // every frame line it was given
+	cm     sync.Mutex // guards closed and every send on ev: a send must not meet the close
+	closed bool
 	done   chan struct{}
 }
 
@@ -39,14 +40,25 @@ func (a *adapter) Facts() transport.Facts         { return transport.Facts{MTU: 
 func (a *adapter) Events() <-chan transport.Event { return a.ev }
 
 func (a *adapter) Close() error {
-	a.closed.Do(func() { close(a.done); close(a.ev) })
+	a.cm.Lock()
+	defer a.cm.Unlock()
+	if !a.closed {
+		a.closed = true
+		close(a.done)
+		close(a.ev)
+	}
 	return nil
 }
 
 func (a *adapter) emit(b string) {
+	a.cm.Lock()
+	defer a.cm.Unlock()
+	if a.closed {
+		return
+	}
 	select {
-	case <-a.done:
 	case a.ev <- transport.Event{Kind: transport.Received, Data: []byte(b)}:
+	default: // 4096 events are more than any test here leaves unread
 	}
 }
 
