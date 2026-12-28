@@ -178,10 +178,13 @@ The payload messages are those of `protoc-gen-go`. [`examples`](examples) is a m
 - `_gen`: the payload messages (module `example.test/gen`, the import path of the generated code), made by `regen.sh` from the
   descriptor set of the starter; `regen.sh` runs protoc and protoc-gen-go again and compares (`--update` replaces the copy).
 - `starter/host` and `starter/cmd/starter_host`: the host, `starter_host LOCAL_PORT REMOTE_PORT [REMOTE_HOST]`, eight phases (the
-  session and the names; three readings; ConfigureReporting and the readings that follow; its edges; a replay with a consumer slower than
-  the device; counts of 61 and 0 refused; a replay cancelled; a replay past its deadline), each followed by a line that begins with
-  `host: `, the same lines as the C host of runtime-cpp.
-- `starter/device`: a device on the generated role=device code; `go test ./starter` runs the host against it over a wire in memory.
+  session and the names; three readings; ConfigureReporting and the readings that follow; its edges, 50 ms and 61 s, both refused; a replay with a
+  consumer slower than the device; counts of 61 and 0 refused; a replay cancelled; a replay past its deadline), each followed by a line that begins with
+  `host: `, the same lines as the C host of runtime-cpp. `starter_host -case bounds ...` (over UDP or with `-mqtt`) runs the other case instead, `bounds`
+  of the starter README: twelve steps at the limits of the contract and just outside them, `host: bounds N: ok` after each and `host: bounds passed` at the end.
+- `starter/device`: a device on the generated role=device code; `go test ./starter` runs the host against it over a wire in memory. A value outside the contract
+  (an interval below 100 ms or above 60 s, a count below 1 or above 60) is refused with INVALID_ARGUMENT and changes nothing; the limits are accepted. The device says
+  `device: interval N ms` for each interval it accepts and `device: refused ConfigureReporting` or `device: refused ReplayReadings` for each refusal.
 
 ```bash
 (cd examples && go build -o starter_host ./starter/cmd/starter_host)
@@ -227,13 +230,13 @@ device of any language that takes these switches and prints these lines runs in 
 | device | `device: stopped` | after SIGINT, SIGTERM or `-seconds N`; exit code 0 |
 | host | `host: starter_host (Go, runtime-go), MQTT URL, prefix P, device ID` | first line |
 | host | `host: session open: names agreed 3, schemas equal true` | phase 0 done |
-| host | `host: all 8 phases passed` | every check held; exit code 0 |
+| host | `host: all 8 phases passed` | every check held; exit code 0 (with `-case bounds`: `host: bounds passed`) |
 | host | `host: FAILED in phase N: ...` | a check failed; exit code 1 |
 
 Exit codes: host 0 every check held, 1 a check failed, the link failed or the run took longer than 60 s, 2 usage; device 0 it ran and
 stopped, 1 it could not start or another connection took its client identifier, 2 usage. A broker that is not there shows as a host
 that fails in phase 0 after 10 s and a device that never prints `device: listening`. `go test ./starter` in `examples` builds the
-broker and both programs and runs exactly these command lines (`TestStarterOverMQTT`).
+broker and both programs and runs exactly these command lines (`TestStarterOverMQTT`, and `TestBoundsOverMQTT` with `-case bounds`).
 
 **Which program another language runs against.** `starter_host` and `starter_device` above are the only Go programs that carry a workload over MQTT:
 a C or Kotlin end of the starter (same switches, same lines) runs against the other Go program of the pair, with the broker above between them.

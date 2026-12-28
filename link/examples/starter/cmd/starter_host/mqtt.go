@@ -10,11 +10,11 @@ import (
 	"github.com/the-protobuf-project/runtime-go/link/mqtt"
 )
 
-const mqttUsage = "usage: starter_host -mqtt tcp://HOST:PORT -device ID [-prefix tpp/link]"
+const mqttUsage = "usage: starter_host [-case bounds] -mqtt tcp://HOST:PORT -device ID [-prefix tpp/link]"
 
 // runMQTT is the program over a broker: the host serves the one device that the
-// command line names, and runs the same eight phases as over UDP.
-func runMQTT(args []string, out, errw io.Writer) int {
+// command line names, and runs the same eight phases as over UDP, or the case that name says.
+func runMQTT(args []string, name string, out, errw io.Writer) int {
 	fs := flag.NewFlagSet("starter_host", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	broker := fs.String("mqtt", "", "URL of the broker, tcp://HOST:PORT")
@@ -38,7 +38,7 @@ func runMQTT(args []string, out, errw io.Writer) int {
 		_, _ = fmt.Fprintf(out, "host: cannot serve the device: %v\n", err)
 		return exitFailed
 	}
-	err = host.Run(ctx, l, out)
+	err = runCase(ctx, name, l, out)
 	if cerr := l.Close(); err == nil && cerr != nil {
 		_, _ = fmt.Fprintf(out, "host: closing the link: %v\n", cerr)
 	}

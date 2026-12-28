@@ -9,8 +9,8 @@
 // generator leave it alone), made by ../regen.sh.
 //
 //   - host is the host: it opens a link over UDP or any other transport and runs
-//     eight phases against any device that serves the starter, the C device and the
-//     C++ device of runtime-cpp included.
+//     eight phases (or, with Bounds, the case bounds) against any device that serves
+//     the starter, the C device and the C++ device of runtime-cpp included.
 //   - device is a device written against the generated role=device code.
 //   - cmd/starter_host is the host program, over UDP (starter_host LOCAL_PORT
 //     REMOTE_PORT [REMOTE_HOST]) or through an MQTT broker (starter_host -mqtt URL

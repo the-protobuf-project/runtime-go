@@ -103,6 +103,23 @@ func build(t *testing.T, dir, out, pkg, module string) string {
 // runs the host program against the device program through it with the command
 // lines of the README: all eight phases, and the same table on both ends.
 func TestStarterOverMQTT(t *testing.T) {
+	overMQTT(t, nil, "host: all 8 phases passed", func(*testing.T, *proc, *proc) {})
+}
+
+// TestBoundsOverMQTT is the same with "-case bounds": the programs, not the packages, run the case of the README.
+func TestBoundsOverMQTT(t *testing.T) {
+	overMQTT(t, []string{"-case", "bounds"}, "host: bounds passed", func(t *testing.T, h, d *proc) {
+		for end := time.Now().Add(3 * time.Second); strings.Count(d.text(), "refused ReplayReadings") < 3 && time.Now().Before(end); { // the pipe may lag
+			time.Sleep(10 * time.Millisecond)
+		}
+		checkBounds(t, strings.Split(h.text(), "\n"), strings.Split(d.text(), "\n"))
+	})
+}
+
+// overMQTT runs the device and then the host (with the extra switches) through the broker, expects the host to end 0
+// with the line pass, the same table at both ends, and a device that stops on a signal; check sees both transcripts.
+func overMQTT(t *testing.T, extra []string, pass string, check func(*testing.T, *proc, *proc)) {
+	t.Helper()
 	if _, err := exec.LookPath("go"); err != nil {
 		t.Skip("no go tool to build the programs")
 	}
@@ -130,13 +147,13 @@ func TestStarterOverMQTT(t *testing.T) {
 
 	d := start(t, deviceExe, "-mqtt", url, "-prefix", "tpp/link", "-device", "thermo-001")
 	d.waitFor(t, "device: listening", 20*time.Second)
-	h := start(t, hostExe, "-mqtt", url, "-prefix", "tpp/link", "-device", "thermo-001")
+	h := start(t, hostExe, append(extra, "-mqtt", url, "-prefix", "tpp/link", "-device", "thermo-001")...)
 	select {
 	case <-h.done:
 	case <-time.After(60 * time.Second):
 		t.Fatalf("the host did not end:\n%s", h.text())
 	}
-	if h.err != nil || !h.seen("host: all 8 phases passed") {
+	if h.err != nil || !h.seen(pass) {
 		t.Fatalf("the host: %v\n%s\n--- device\n%s", h.err, h.text(), d.text())
 	}
 	d.waitFor(t, "device: session open", time.Second)
@@ -144,6 +161,7 @@ func TestStarterOverMQTT(t *testing.T) {
 	if table == "" || !d.seen("device: "+table) {
 		t.Fatalf("the tables differ: host %q, device lines\n%s", table, d.text())
 	}
+	check(t, h, d)
 	_ = d.cmd.Process.Signal(syscall.SIGTERM)
 	d.waitFor(t, "device: stopped", 10*time.Second)
 	<-d.done

@@ -10,7 +10,7 @@ import (
 	"google.golang.org/protobuf/types/known/durationpb"
 )
 
-// minInterval is the shortest interval that the device makes, the lower bound of the proto.
+// minInterval is the shortest interval that the device accepts, the lower bound of the proto.
 const minInterval = 100
 
 // open waits for the session and checks what the two sides agreed on.
@@ -81,16 +81,15 @@ func (h *Host) configure() error {
 	return nil
 }
 
-// edges asks for an interval that is too short, which the device makes 100 ms, and
-// for one that is too long, which it refuses.
+// edges asks for an interval that is too short and for one that is too long: the
+// device refuses both with INVALID_ARGUMENT and answers nothing.
 func (h *Host) edges() error {
 	for _, ask := range []int64{50, 61000} {
 		answered, code, err := h.configureOnce(ask)
 		if err != nil {
 			return err
 		}
-		if ask == 50 && (code != link.CodeOK || answered != minInterval) ||
-			ask == 61000 && code != link.CodeInvalidArgument {
+		if code != link.CodeInvalidArgument || answered != 0 {
 			return fmt.Errorf("%d ms: status %d, interval %d ms", ask, code, answered)
 		}
 		h.say("ConfigureReporting: asked %d ms, status %d, answered %d ms", ask, code, answered)

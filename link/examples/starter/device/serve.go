@@ -4,33 +4,43 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	thermov1 "example.test/gen/acme/thermo/v1"
 	"github.com/the-protobuf-project/runtime-go/link"
 	"google.golang.org/protobuf/types/known/durationpb"
 )
 
-// refuse is the answer to a request that the proto does not allow.
+// refuse is the answer to a request that is outside the contract of the proto:
+// the call ends with INVALID_ARGUMENT, and nothing of the device has changed.
 func refuse() error { return &link.StatusError{Code: link.CodeInvalidArgument, Op: "serve"} }
 
-// configure serves ConfigureReporting: an interval below 100 ms is made 100 ms
-// (the answer says so); none, or above 60 s, is INVALID_ARGUMENT.
+// intervalOK says whether d is an interval of the contract: 100 ms to 60 s, the limits included.
+func intervalOK(d time.Duration) bool { return d >= minInterval && d <= maxInterval }
+
+// countOK says whether n is a count of the contract: 1 to 60, the limits included.
+func countOK(n int32) bool { return n >= 1 && n <= ringSize }
+
+// configure serves ConfigureReporting: an interval from 100 ms to 60 s is the one in
+// use from now on, and the answer holds it as asked. A missing interval, one below
+// 100 ms (a negative one too) or above 60 s is INVALID_ARGUMENT, with no answer and
+// no change: the interval in use stays (decided 2026-12-28).
 func (d *Device) configure(_ context.Context, q *thermov1.ConfigureReportingRequest) (*thermov1.ConfigureReportingResponse, error) {
-	if q.GetInterval() == nil || q.GetInterval().AsDuration() > maxInterval {
-		d.say(fmt.Sprintf("%s.ConfigureReporting served: %d ms asked (refused)", service, q.GetInterval().AsDuration().Milliseconds()))
+	iv := q.GetInterval()
+	if iv == nil || !iv.IsValid() || !intervalOK(iv.AsDuration()) {
+		d.say("refused ConfigureReporting")
 		return nil, refuse()
 	}
-	ask := q.GetInterval().AsDuration()
-	now := max(ask, minInterval)
+	ask := iv.AsDuration()
 	d.mu.Lock()
-	d.interval = now
+	d.interval = ask
 	d.mu.Unlock()
 	select {
 	case d.changed <- struct{}{}:
 	default:
 	}
-	d.say(fmt.Sprintf("%s.ConfigureReporting served: %d ms asked, now %d ms", service, ask.Milliseconds(), now.Milliseconds()))
-	return &thermov1.ConfigureReportingResponse{Interval: durationpb.New(now)}, nil
+	d.say(fmt.Sprintf("interval %d ms", ask.Milliseconds()))
+	return &thermov1.ConfigureReportingResponse{Interval: durationpb.New(ask)}, nil
 }
 
 // last returns copies of the last n readings, oldest first.
@@ -41,12 +51,14 @@ func (d *Device) last(n int) []*thermov1.Reading {
 	return append([]*thermov1.Reading(nil), d.ring[from:]...)
 }
 
-// replay serves ReplayReadings: the last count readings, oldest first, one message
-// each, taken when the call starts, so the ring may go on while a slow host takes
-// its time. The call ends OK after the last item; a cancel or a deadline ends it early.
+// replay serves ReplayReadings: the last count readings (all of them when fewer are
+// stored), oldest first, one message each, taken when the call starts, so the ring may
+// go on while a slow host takes its time. The call ends OK after the last item; a
+// cancel or a deadline ends it early. A count below 1 or above 60 is INVALID_ARGUMENT
+// and no item is sent.
 func (d *Device) replay(ctx context.Context, q *thermov1.ReplayReadingsRequest, out *link.Sender[*thermov1.ReplayReadingsResponse]) error {
-	if q.GetCount() < 1 || q.GetCount() > ringSize {
-		d.say(fmt.Sprintf("%s.ReplayReadings served: %d (refused)", service, q.GetCount()))
+	if !countOK(q.GetCount()) {
+		d.say("refused ReplayReadings")
 		return refuse()
 	}
 	items := d.last(int(q.GetCount()))

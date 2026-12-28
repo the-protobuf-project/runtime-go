@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"net"
+	"slices"
 	"testing"
 )
 
@@ -31,5 +32,31 @@ func TestPortTaken(t *testing.T) {
 	var out, errw bytes.Buffer
 	if rc := run([]string{p, "9"}, &out, &errw); rc != exitPort {
 		t.Errorf("port %s taken: exit %d, out %q", p, rc, out.String())
+	}
+}
+
+// TestSplitCase: -case NAME may stand anywhere, and the rest of the command line is what it was.
+func TestSplitCase(t *testing.T) {
+	for _, c := range []struct {
+		in   []string
+		rest []string
+		name string
+		ok   bool
+	}{
+		{[]string{"4000", "4001"}, []string{"4000", "4001"}, "", true},
+		{[]string{"-case", "bounds", "4000", "4001"}, []string{"4000", "4001"}, "bounds", true},
+		{[]string{"-mqtt", "u", "-case=bounds", "-device", "d"}, []string{"-mqtt", "u", "-device", "d"}, "bounds", true},
+		{[]string{"4000", "4001", "-case", "phases"}, []string{"4000", "4001"}, "phases", true},
+		{[]string{"-case"}, nil, "", false},
+		{[]string{"-case", "other", "4000", "4001"}, []string{"4000", "4001"}, "other", false},
+	} {
+		rest, name, ok := splitCase(c.in)
+		if !slices.Equal(rest, c.rest) || name != c.name || ok != c.ok {
+			t.Errorf("%v: %v %q %t, want %v %q %t", c.in, rest, name, ok, c.rest, c.name, c.ok)
+		}
+	}
+	var out, errw bytes.Buffer
+	if rc := run([]string{"-case", "other", "4000", "4001"}, &out, &errw); rc != exitUsage || out.Len() != 0 {
+		t.Errorf("an unknown case: exit %d, out %q", rc, out.String())
 	}
 }

@@ -25,6 +25,9 @@ const (
 	loopback   = "127.0.0.1"
 )
 
+// usageUDP is the usage over UDP; -case bounds runs the case of the starter README instead of the eight phases.
+const usageUDP = "usage: starter_host [-case bounds] LOCAL_PORT REMOTE_PORT [REMOTE_HOST]"
+
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
 // port reads a port number, 1..65535.
@@ -35,8 +38,13 @@ func port(s string) (int, bool) {
 
 // run is the program: the exit code, with the transcript on out and the usage on errw.
 func run(args []string, out, errw io.Writer) int {
+	args, name, known := splitCase(args)
+	if !known {
+		_, _ = fmt.Fprintln(errw, usageUDP+"\n"+mqttUsage)
+		return exitUsage
+	}
 	if len(args) > 0 && strings.HasPrefix(args[0], "-") {
-		return runMQTT(args, out, errw)
+		return runMQTT(args, name, out, errw)
 	}
 	local, ok1 := 0, false
 	remote, ok2 := 0, false
@@ -45,7 +53,7 @@ func run(args []string, out, errw io.Writer) int {
 		remote, ok2 = port(args[1])
 	}
 	if len(args) < 2 || len(args) > 3 || !ok1 || !ok2 {
-		_, _ = fmt.Fprintln(errw, "usage: starter_host LOCAL_PORT REMOTE_PORT [REMOTE_HOST]\n"+mqttUsage)
+		_, _ = fmt.Fprintln(errw, usageUDP+"\n"+mqttUsage)
 		return exitUsage
 	}
 	peer := loopback
@@ -68,7 +76,7 @@ func run(args []string, out, errw io.Writer) int {
 		}
 		return exitFailed
 	}
-	err = host.Run(ctx, l, out)
+	err = runCase(ctx, name, l, out)
 	if cerr := l.Close(); err == nil && cerr != nil {
 		_, _ = fmt.Fprintf(out, "host: closing the link: %v\n", cerr)
 	}
