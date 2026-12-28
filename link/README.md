@@ -244,7 +244,7 @@ CAN over UDP only), so that workload has no Go peer over MQTT yet; a run of it o
 
 `link.NewConfig(opts...)` takes the defaults of the spec: `WithMaxPacket`, `WithMaxMessage`, `WithChannels`, `WithSlots`,
 `WithMaxCalls`, `WithFragWindow`, `WithStreamWindow`, `WithTimeouts`, `WithNames`, `WithCodecs`, `WithSubscribeBuffer`,
-`WithDeadline`, `WithNonce`, `WithClock`, `WithSecurity`. Generated code sets the names, the digests and the sizes of its table. A configuration
+`WithDeadline`, `WithNonce`, `WithClock`, `WithSecurity`, `WithTrace`. Generated code sets the names, the digests and the sizes of its table. A configuration
 that the core refuses is `ErrInvalidArgument`.
 
 `FragWindow` is W of spec 6.1, the fragments that the peer may have outstanding; it is a setting and nothing derives it from the
@@ -255,6 +255,29 @@ measured 55 refusals in a run of 120 messages and a window of 1 none, and the so
 **Security.** `Config.Security` (`WithSecurity`) makes a link a required side of spec section 10 (pre-shared key, sealed packets); off by default. The application supplies the primitives (`core.Crypto`; `link/crypto` is a provider); a link never
 falls back to plain packets (`docs/design-security.md`). **This is Link's own combination of published parts and needs an independent
 review before a product relies on it** (spec section 10.8).
+
+## Call tracing
+
+A link can report what happens to each call and publish, with no change on the wire: `link.WithTrace(hook, mask)` gives the hook a small
+typed value, `trace.Event`, for each moment (START, FIRST_OUT, RETX, ACKED, IN, HANDLER_BEGIN and END, REPLY_QUEUED, DONE, and the session
+and packet events by mask). It holds numbers only, never a payload byte, a key or a topic text, and the codes are those of the Kotlin runtime.
+Without a hook every site costs one nil check. The hook runs on the owner goroutine of the link; it must not block and must not call the
+link (a call of the link from it answers `ErrBadState`), and a panic of it is contained and reported as `EventTraceFault`.
+
+```go
+rec := trace.NewRecorder(1000, func(r trace.Record) { // one record for each finished call or publish
+	status, _ := r.Status()
+	log.Printf("call %d: status %d, %d packets retransmitted", r.CallID, status, r.Retransmissions())
+})
+l, err := udp.Connect(ctx, addr, link.NewConfig(link.WithTrace(rec, trace.DefaultMask)))
+// later, with the records of both ends (clocks are never compared across ends):
+for _, j := range trace.Join(rec.Finished(), other.Finished()) { _ = j.Matched() }
+```
+
+`trace.Join` pairs the records of the two ends by (caller's nonce, call id). To send the same events to OpenTelemetry-style spans use the adapter
+of the nested module `link/telemetry` (`linktelemetry.New(signals, "udp", names)` is a `trace.Tracer`): it starts a client span and a server span with
+the time of the event, ties them with the attribute `link.call.key`, and never blocks the link, counting what it drops. The link module itself does not
+import telemetry. The design is in `docs/tracing*.md` of the link repository.
 
 ## Tests
 
@@ -271,6 +294,7 @@ review before a product relies on it** (spec section 10.8).
   a message of 4,500 bytes with the escape) run publish, call and the three stream shapes; frame loss, a lost flow control frame (N_Bs), overrun, bus-off and recovery,
   two links on one bus, refused settings; 2,000 acknowledged messages over a bus that loses 1 per cent of the frames; two links over UDP frames and over a fake slcan adapter;
   two Go interop peers carry a session over CAN frames (`linkpeer --can-udp`). The race detector is clean.
+- **Tracing.** `go test ./core ./trace .`: the order and fields of the events of a unary call, an acknowledged and a best-effort publish, a stream, a cancel, a deadline, a retransmission and a lost session; a panicking hook; no allocation per event; the same packets with tracing on and off; and 1,000 calls over a lossy wire joined from the records of both ends (`TestRecordsOfBothEndsJoinOverALossyWire`). `cd telemetry && go test ./...` for the adapter.
 - **The starter.** `cd examples && go test ./...`; the cross test above.
 - `go vet`, `gofmt` and `golangci-lint` are clean.
 
