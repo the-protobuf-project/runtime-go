@@ -51,5 +51,29 @@
 // gives it out; [Host.Open] starts the link of a device that the application names.
 // Units of one device reach its link in the order in which they arrived.
 //
-// Not built: the schemes ws and wss, a borrowed client (Use), Topic Alias.
+// # Your own connection: WithDialer
+//
+// [WithDialer] takes a [Dialer], a function that returns a fresh net.Conn for each
+// attempt, instead of a broker address: TLS with certificates of the application,
+// a WebSocket stream, a proxy or a tunnel become the application's business, and
+// the binding still writes the CONNECT, subscribes, checks CONNACK and SUBACK,
+// keeps the state of the connection, reconnects and closes what it was given.
+// The Dialer must return a new connection that is an ordered, intact byte stream
+// and that does not redial or replay by itself.
+//
+// # Use is not offered
+//
+// The other transports have a Use that borrows what the application made. Here a
+// Use that takes a connected paho client is not built, because spec.md 4.7 could
+// not be kept true with it: a paho client does not show the CONNECT it sent (Clean
+// Start, Session Expiry Interval, Receive Maximum), its session store and outbox
+// (a PUBLISH must never outlive its connection), whether it acknowledges by hand
+// or the reason code of a DISCONNECT (0x8E must stop the reconnection), and it
+// cannot reconnect, so the binding could neither check nor repair what it must.
+// The application would have to promise all of it, and the binding would report
+// a transport up that it could not vouch for. The Dialer leaves the CONNECT to
+// the binding and asks the application for a connection only.
+//
+// Not built: the schemes ws and wss in [WithBroker] (a Dialer can carry a
+// WebSocket), a Use of a connected client, Topic Alias.
 package mqtt

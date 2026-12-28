@@ -3,7 +3,6 @@ package mqtt
 import (
 	"crypto/tls"
 	"fmt"
-	"net/url"
 	"time"
 
 	"github.com/the-protobuf-project/runtime-go/link"
@@ -35,6 +34,7 @@ type options struct {
 	prefix    string
 	keepAlive uint16
 	tls       *tls.Config
+	dialer    Dialer
 	username  string
 	password  []byte
 	unitSize  int
@@ -136,8 +136,10 @@ func collect(device bool, opts []Option) (options, error) {
 		return bad("in-flight limit %d and hand-over %d must be 1 to %d", o.inflight, o.handOver, MaxInflight)
 	case !ValidPrefix(o.prefix):
 		return bad("prefix %q", o.prefix)
-	case len(o.brokers) == 0:
-		return bad("no broker address")
+	case o.dialer == nil && len(o.brokers) == 0:
+		return bad("no broker address and no dialer")
+	case o.dialer != nil && (len(o.brokers) > 0 || o.tls != nil):
+		return bad("a dialer replaces the broker addresses and the TLS configuration")
 	case device && !ValidDeviceID(o.deviceID):
 		return bad("device_id %q", o.deviceID)
 	case o.minWait <= 0 || o.maxWait < o.minWait:
@@ -159,39 +161,4 @@ func collect(device bool, opts []Option) (options, error) {
 // facts are the facts of this binding: whole units, an intact payload, order, and no promise of arrival.
 func facts(unit int) transport.Facts {
 	return transport.Facts{MTU: unit, Boundaries: true, Integrity: true, Ordered: true}
-}
-
-type brokerAddr struct {
-	hostport string
-	tls      bool
-	host     string
-}
-
-// brokerAddress reads the URL of a broker.
-func brokerAddress(raw string) (brokerAddr, error) {
-	u, err := url.Parse(raw)
-	if err != nil || u.Hostname() == "" {
-		return brokerAddr{}, fmt.Errorf("link/mqtt: broker address %q: %w", raw, link.ErrInvalidArgument)
-	}
-	a := brokerAddr{host: u.Hostname()}
-	port := u.Port()
-	switch u.Scheme {
-	case "tcp", "mqtt":
-		a.tls, port = false, orDefault(port, "1883")
-	case "tls", "mqtts", "ssl":
-		a.tls, port = true, orDefault(port, "8883")
-	case "ws", "wss":
-		return a, fmt.Errorf("link/mqtt: the scheme %s is not built: %w", u.Scheme, link.ErrUnsupported)
-	default:
-		return a, fmt.Errorf("link/mqtt: broker scheme %q: %w", u.Scheme, link.ErrInvalidArgument)
-	}
-	a.hostport = u.Hostname() + ":" + port
-	return a, nil
-}
-
-func orDefault(s, d string) string {
-	if s == "" {
-		return d
-	}
-	return s
 }

@@ -15,7 +15,7 @@ roles. What is not built is [at the end](#what-is-not-built).
 | [`link/memory`](memory) | Two ends of a wire in one process, with a seeded bad link | built |
 | [`link/udp`](udp) | UDP datagrams: `Connect`, `Use`, `Listen` | built |
 | [`link/serial`](serial) | A tty (UART, USB CDC, pty) on macOS and Linux | built |
-| [`link/mqtt`](mqtt) | MQTT 5 through a broker (spec 4.7): `Connect` for a device, `Listen` for a host; the only package that imports an MQTT client (paho.golang) | built; no TLS, borrowed client or WebSocket test |
+| [`link/mqtt`](mqtt) | MQTT 5 through a broker (spec 4.7): `Connect` for a device, `Listen` for a host; the only package that imports an MQTT client (paho.golang) | built; `WithDialer` takes the application's own connection (TLS, WebSocket, proxy); no `Use` of a connected client (4.7 could not be kept true with it); no TLS or WebSocket test |
 | [`link/codec/protobuf`](codec/protobuf) | The codec for `proto.Message`, codec id 1 | built |
 | [`link/bluetooth`](bluetooth) | BLE central, the GATT profile of spec 4.6 | skeleton |
 | [`link/can`](can) | The CAN binding (spec 4.8): `Connect`, `Use`, a frame port, UDP frames; SocketCAN and slcan ports as source | built over a simulated bus; SocketCAN and slcan not run |

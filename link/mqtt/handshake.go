@@ -129,6 +129,9 @@ func (c *conn) stop(code byte) {
 
 // dialAny tries each broker address in turn.
 func (h *hub) dialAny(ctx context.Context) (net.Conn, error) {
+	if h.o.dialer != nil {
+		return h.dialFunc(ctx)
+	}
 	var last error
 	for _, b := range h.o.brokers {
 		a, err := brokerAddress(b)
