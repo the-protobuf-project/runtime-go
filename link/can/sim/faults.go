@@ -12,6 +12,7 @@ type faults struct {
 	rng      *rand.Rand
 	permille int
 	loseNext map[int]int
+	loseNth  map[int]int // the frame of the node that is lost when this reaches 1
 	corrupt  map[int]int
 	loseID   map[uint32]uint64 // identifier of 29 bits or of 11, to the time in us until which it is lost
 	lost     int
@@ -33,6 +34,16 @@ func (b *Bus) LoseNext(node, n int) {
 		b.faults.loseNext = map[int]int{}
 	}
 	b.faults.loseNext[node] = n
+}
+
+// LoseNth loses the nth frame that node sends from now (1 is the next one) and no other.
+func (b *Bus) LoseNth(node, nth int) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.faults.loseNth == nil {
+		b.faults.loseNth = map[int]int{}
+	}
+	b.faults.loseNth[node] = nth
 }
 
 // LoseID loses every frame of an identifier until untilMs (manual mode).
@@ -85,7 +96,12 @@ func (b *Bus) Replay(node int) {
 func (f *faults) apply(node int, fr can.Frame, endUs uint64) (can.Frame, bool) {
 	fr.Data = append([]byte(nil), fr.Data...)
 	until, byID := f.loseID[fr.ID]
+	nth := f.loseNth[node] > 0
+	if nth {
+		f.loseNth[node]--
+	}
 	switch {
+	case nth && f.loseNth[node] == 0:
 	case f.loseNext[node] > 0:
 		f.loseNext[node]--
 	case byID && endUs < until:
