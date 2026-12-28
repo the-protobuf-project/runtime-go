@@ -87,9 +87,15 @@ type ends struct {
 // openEnds connects a device and a host, and waits for the first session.
 func openEnds(t *testing.T, b *broker, id string, dopts, hopts []mqtt.Option) *ends {
 	t.Helper()
+	return openEndsWith(t, b, id, cfg(), dopts, hopts)
+}
+
+// openEndsWith is openEnds with the configuration of the host's links.
+func openEndsWith(t *testing.T, b *broker, id string, hostCfg link.Config, dopts, hopts []mqtt.Option) *ends {
+	t.Helper()
 	e := &ends{ds: newSide(t, b), hs: newSide(t, b)}
 	var err error
-	if e.host, err = mqtt.Listen(bg, cfg(), e.hs.opts(hopts...)...); err != nil {
+	if e.host, err = mqtt.Listen(bg, hostCfg, e.hs.opts(hopts...)...); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = e.host.Close() })

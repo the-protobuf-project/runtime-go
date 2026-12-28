@@ -9,16 +9,17 @@ import (
 // and keeps what the tests ask of them: what CONNECT and SUBSCRIBE say, what each
 // PUBLISH is, and the most PUBLISH packets that were unacknowledged at once.
 type wire struct {
-	mu       sync.Mutex
-	buf      map[[2]int][]byte
-	Connects []connectInfo
-	Subs     []subInfo
-	Pubs     []pubInfo // PUBLISH packets that clients sent
-	PubsIn   int       // PUBLISH packets that the broker sent
-	Acked    int
-	inflight int
-	Max      int // most unacknowledged PUBLISH packets of one connection at once
-	Others   map[byte]int
+	mu         sync.Mutex
+	buf        map[[2]int][]byte
+	Connects   []connectInfo
+	Subs       []subInfo
+	Pubs       []pubInfo // PUBLISH packets that clients sent
+	PubsIn     int       // PUBLISH packets that the broker sent
+	Acked      int
+	PubacksOut int // PUBACK packets that clients sent (the receiver's acknowledgement of a PUBLISH)
+	inflight   int
+	Max        int // most unacknowledged PUBLISH packets of one connection at once
+	Others     map[byte]int
 }
 
 type connectInfo struct {
@@ -108,6 +109,8 @@ func (w *wire) packet(conn int, toBroker bool, typ, flags byte, body []byte) {
 	case typ == 4 && !toBroker:
 		w.Acked++
 		w.inflight--
+	case typ == 4 && toBroker:
+		w.PubacksOut++
 	case typ == 8 && toBroker:
 		_, rest := body[:2], body[2:]
 		pl, rest := varint(rest)
