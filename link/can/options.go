@@ -12,6 +12,11 @@ import (
 // DefaultUnit is the unit size U when none is given: a packet of 240 bytes and its trailer.
 const DefaultUnit = 244
 
+// DefaultHandOver is H when none is given: 4 complete units wait for Link. Spec.md 4.8 says 1 for a binding in
+// which Link takes each complete unit before the binding handles the next frame, and 4 for any other, such as
+// this one, which hands units over by a channel that Link reads on its own goroutine.
+const DefaultHandOver = 4
+
 // Option configures Connect, Use, [NewTransport] and [NewDriver]. A setting out of
 // its range (spec.md 4.8) is refused with [link.ErrInvalidArgument] before anything is opened.
 type Option func(*options)
@@ -68,8 +73,8 @@ func WithBlockSize(bs int) Option { return func(o *options) { o.bs = bs } }
 // WithSTmin sets STmin in whole milliseconds, 0 to 127, announced in every FC of this node as a receiver.
 func WithSTmin(ms int) Option { return func(o *options) { o.stmin = ms } }
 
-// WithHandOver sets H of spec.md 4.8: how many complete units wait for Link, 1 to 64 (default 1, a value out of
-// range is [link.ErrInvalidArgument]). A unit counts from when it is complete until Link has taken it from the
+// WithHandOver sets H of spec.md 4.8: how many complete units wait for Link, 1 to 64 (default [DefaultHandOver], 4:
+// this binding hands over by a channel; a value out of range is [link.ErrInvalidArgument]). A unit counts from when it is complete until Link has taken it from the
 // events of the transport; one that completes when H wait is dropped (CAN_RX_FULL), and a first frame that finds H
 // waiting is answered OVFLW, so that the sender's transfer ends and Link repairs the unit.
 func WithHandOver(n int) Option { return func(o *options) { o.handOver = n } }
@@ -104,7 +109,7 @@ func facts(unit int) transport.Facts {
 
 // collect applies the options, fills the defaults and checks every range of spec.md 4.8.
 func collect(opts []Option) (options, error) {
-	o := options{unit: DefaultUnit, handOver: 1, minWait: time.Second, maxWait: time.Minute}
+	o := options{unit: DefaultUnit, handOver: DefaultHandOver, minWait: time.Second, maxWait: time.Minute}
 	for _, f := range opts {
 		f(&o)
 	}

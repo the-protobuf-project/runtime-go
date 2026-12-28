@@ -138,9 +138,9 @@ l, err := can.Use(port, cfg, can.WithFD(true), can.WithUnitSize(1000))          
   no adapter here, so each says "NOT RUN" in its doc comment. The SocketCAN port compiles for Linux (`GOOS=linux go vet ./can/...`); every
   statement about slcan is written from memory, and its tests talk to a fake adapter written from the same memory. Nothing was run on
   a real bus: bit timing, error counts and arbitration are those of the simulation.
-- **What differs from the C build.** No router (one port, one link). The hand-over holds 1 unit by default, as 4.8 says (`WithHandOver`, 1 to 64; the
-  Go transport hands units over by a channel that Link reads on its own goroutine, so with traffic both ways at once H of 1 costs a repair for
-  most units on a bus with no delay, and the tests that run the soak workload ask for 4; the numbers are in `docs/design-can.md`).
+- **What differs from the C build.** No router (one port, one link). The hand-over holds 4 units by default (`WithHandOver`, 1 to 64), where C holds 1: 4.8 gives 1 to a binding in which
+  Link takes each unit by a call, and 4 to one that hands over by a queue, and the Go transport hands units over by a channel that Link reads on its own goroutine,
+  so with traffic both ways at once H of 1 costs a repair for most units on a bus with no delay (the numbers are in `docs/design-can.md`).
   STmin also holds across a block boundary, from the last CF (4.8 asks it; the C build sends the first CF after a CTS at once and must change). Link's timers run on the real clock, so the tests of a link above the bus run in real time, and the engine tests run in virtual time.
   The slcan "sent" is the adapter's word that it took the frame, weaker than "on the bus"; `Abort` there drops nothing and bus-off is not seen.
   A write that the port refuses is answered as 4.8 says: queue full (WOULD_BLOCK) is offered again at

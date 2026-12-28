@@ -123,11 +123,11 @@ func TestSessionOverSlcan(t *testing.T) {
 	px, _ := can.NewSlcan(x, 500000)
 	py, _ := can.NewSlcan(y, 500000)
 	var sa, sb can.Stats
-	a, err := can.Use(px, cfg(), can.WithIDs(0x100, 0x101), can.WithStats(&sa), roomy)
+	a, err := can.Use(px, cfg(), can.WithIDs(0x100, 0x101), can.WithStats(&sa))
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := can.Use(py, cfg(), can.WithIDs(0x101, 0x100), can.WithStats(&sb), roomy)
+	b, err := can.Use(py, cfg(), can.WithIDs(0x101, 0x100), can.WithStats(&sb))
 	if err != nil {
 		t.Fatal(err)
 	}

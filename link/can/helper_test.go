@@ -17,13 +17,6 @@ func TestMain(m *testing.M) { goleak.VerifyTestMain(m) }
 
 var bg = context.Background()
 
-// roomy is the hand-over of the tests that run the soak workload over a bus of immediate mode: both ends send
-// all the time, and Link takes a unit from the channel of the transport on its own goroutine, so with the
-// default of 1 (spec.md 4.8, H) the next first frame of the peer often arrives while the last unit still waits
-// and is answered OVFLW (about 1,200 CAN_RX_FULL for 600 messages and fifteen times the time, docs/design-can.md).
-// These tests are about the session and not about that rule, so they ask for 4.
-var roomy = can.WithHandOver(4)
-
 // cfg is the link configuration of the tests: the soak one, with an ack timeout that suits a bus with no time.
 func cfg(opts ...link.Option) link.Config {
 	c := soak.Config()

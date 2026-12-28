@@ -47,7 +47,7 @@ Every setting out of its range is refused by `Connect`, `Use` and `NewTransport`
 | `WithBlockSize(bs)`, `WithSTmin(ms)` | BS 0 to 255; STmin 0 to 127, whole milliseconds (128 and the codes 241 to 249 are refused) | 0, 0 |
 | `WithMaxPacket(n)` | 20 to 65531 | `cfg.MaxPacket` of the link when set, else u - 4 |
 | `WithRecovery(min, max)` | min at least 1 s, max at least min | 1 s, 60 s |
-| `WithHandOver(n)` | H of 4.8: 1 to 64 complete units waiting for Link | 1 |
+| `WithHandOver(n)` | H of 4.8: 1 to 64 complete units waiting for Link | 4 (a channel) |
 | `WithBitRate(bps)` | the rates of slcan (10000 to 1000000); other ports leave the rate to the interface | 500000 |
 | `WithClock`, `WithStats`, `WithOnNote`, `WithRequire` | a clock (below); counters; a function told of bus events (a `Note`); required facts (Reliable and Integrity are refused by name with `transport.MissingError`) | real clock |
 
@@ -60,12 +60,12 @@ needs a pass. It is the C driver's `tpp_can_drv_pass`, and the tests of the engi
 `Due()` and on close, and runs `Pass`. The events for Link (Up with the unit size U, Received, Down) leave through the one channel `Events()`, in order. Link's own goroutines
 never run engine code, and the engine never calls Link.
 
-- Hand-over: H units, `WithHandOver`, 1 to 64, 1 by default as 4.8 says (the Go default was 4 until 2026-12-28). A complete unit waits in the driver until Link takes it from `Events()`; a unit that completes when H wait is dropped and
+- Hand-over: H units, `WithHandOver`, 1 to 64, 4 by default. 4.8 says 1 for a binding in which Link takes each complete unit before the binding handles the next frame from the port (the C driver: a call), and 4 for any other, such as one that hands over by a queue; this one hands over by a channel (a queue read by Link's goroutine), so its default is 4 (it was 1 from 2026-12-28 for an hour, as 4.8 then said, and 4 before). A complete unit waits in the driver until Link takes it from `Events()`; a unit that completes when H wait is dropped and
   counted CAN_RX_FULL, and an FF that finds H waiting is answered FC OVFLW, the sender's transfer ends (CAN_FC_ABORT) and Link repairs the unit (4.8, Receiver). What H of 1 costs here: the channel is read by Link's goroutine, so a unit waits
   for it while the driver goes on with the port's events. Two links on the bus of immediate mode, no loss, the soak workload (600 messages, both directions, ack timeout 40 ms), four runs each, classic frames:
   H 1: 4.5 to 6.2 s, 1,166 to 1,265 CAN_RX_FULL, 1,030 to 1,128 CAN_FC_ABORT; H 2: 0.6 to 0.8 s, 63 to 113 and 50 to 87; H 4: 0.3 s, 4 to 20 and 3 to 17 (FD frames: the same order). One direction alone has none of it, and on the
-  manual clock with each unit taken at once, as the C driver does by a call, H of 1 loses nothing in 2 s of two saturated senders (`TestHandOverOfOneIsEnoughWhenLinkTakesAtOnce`). So the tests that run the soak workload ask for 4 (`roomy` in
-  `can/helper_test.go`); the default stays 1.
+  manual clock with each unit taken at once, as the C driver does by a call, H of 1 loses nothing in 2 s of two saturated senders (`TestHandOverOfOneIsEnoughWhenLinkTakesAtOnce`, which sets 1). So the default here is 4 and the soak tests use it; one soak test sets H of 1
+  (`TestSessionOverClassicFrames`) and takes about 5 s.
 - A frame that the port refuses (4.8, "A frame that the port refuses"; `Driver.refused`): `ErrQueueFull` (WOULD_BLOCK) keeps the frame with the driver, offered again at every pass (`Due` asks for one in 1 ms), N_As (N_Ar for an FC) running from the first offer, so a
   queue that stays full ends the transfer or the reception by the timeout and a pending FC is dropped at N_Ar; `link.ErrUnsupported` ends the transfer or the reception at once and counts CAN_N_AS (CAN_N_AR); any other error is IO (bus-off, stopped): it ends them,
   counts nothing, the frame is not offered again, and the state event of the port takes the transport down and counts CAN_BUS_OFF.
@@ -118,6 +118,6 @@ all frames of an identifier), corruption that the frame CRC does not see (a byte
 
 ## What differs from api.md 7.4 and from the C build
 
-No router (one port, one link); no cap on the port's queue other than the port's own; the Go port is an interface with `Next` and `Notify` instead of a struct of C calls; a hand-over of 1 unit by default as in C (4.8; the Go transport hands over by a channel, see Hand-over above, so the soak tests use 4); STmin also holds across a block boundary, measured from the last CF
+No router (one port, one link); no cap on the port's queue other than the port's own; the Go port is an interface with `Next` and `Notify` instead of a struct of C calls; a hand-over of 4 units by default, where C has 1 (4.8: 1 where Link takes each unit by a call, 4 where the hand-over is a queue or a channel, as here; see Hand-over above); STmin also holds across a block boundary, measured from the last CF
 (C sends the first CF after a CTS at once and must change, 4.8); Link's timers are real, so tests with Link above the bus run on the real clock (the C tests run Link on virtual time) and the overrun test is at the driver, on virtual time; the refused write is as 4.8 says (the C build must change to it too); slcan's EvSent is the adapter's confirmation, not "on the bus".
 No case of can.linkvec disagreed with 4.8, and no sentence of 4.8 could not be built. Three rules of 4.8 that no function case can express (no step for time, no port) are tested here instead: STmin across a block (`isotp/stmin_test.go`, `TestStminAndBlockSizeAreTheReceiversChoice`), the hand-over H (`can/handover_test.go`, `TestOutOfRangeSettingsAreRefused`) and the refused write (`refused_test.go`, `refusedfc_test.go`, `refusedbus_test.go`: a scripted port and the simulated bus).
