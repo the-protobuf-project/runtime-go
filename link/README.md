@@ -189,6 +189,49 @@ starter_device 4000 4001 &                 # the C device or the C++ device of r
 runtime-cpp runs this host against its C device and its C++ device over UDP (`cpp:cross_go_c_test` and `cpp:cross_go_test`, the binary named
 by `TPP_STARTER_GO_HOST`).
 
+### The starter over MQTT
+
+Every language can meet the others through a broker: the host and the device take the same three switches, and print the same lines.
+
+Build (from the folder `link` of runtime-go; no network is needed when the module cache holds the modules):
+
+```bash
+(cd mqtt/internal/broker && GOWORK=off go build -o /tmp/broker .)          # the test broker of link/mqtt: loopback, no authentication, no TLS
+(cd examples && GOWORK=off go build -o /tmp/starter_host ./starter/cmd/starter_host && GOWORK=off go build -o /tmp/starter_device ./starter/cmd/starter_device)
+```
+
+Run, each in its own terminal or in the background (the order of the last two does not matter; the HELLOs of both ends find each other
+at once):
+
+```bash
+/tmp/broker -addr 127.0.0.1:1883                                            # prints: LISTENING 127.0.0.1:1883
+/tmp/starter_device -mqtt tcp://127.0.0.1:1883 -prefix tpp/link -device thermo-001 [-seconds N]
+/tmp/starter_host   -mqtt tcp://127.0.0.1:1883 -prefix tpp/link -device thermo-001
+```
+
+`-mqtt` is the broker URL, `-device` the device_id (1 to 64 bytes of `A-Z a-z 0-9 . _ -`, also the MQTT client identifier of the device)
+and `-prefix` the first levels of the topics (default `tpp/link`, the same at both ends); the topics are `PREFIX/ID/from-device` and
+`PREFIX/ID/to-device` (spec.md 4.7). The host lists its one device, so it subscribes to one topic and needs no wildcard. A host or a
+device of any language that takes these switches and prints these lines runs in the same script; a harness may wait for:
+
+| Program | Line (a line begins with it) | Meaning |
+| --- | --- | --- |
+| broker | `LISTENING 127.0.0.1:PORT` | the broker accepts connections; PORT is the real port when `-addr` had port 0 |
+| device | `device: starter_device (Go, runtime-go), MQTT URL, prefix P, device ID` | first line; the name in brackets is the language |
+| device | `device: table: 3 names, names digest 0xf96d1da9, schema digest 0x2dd3c53d` | the numbers of the table; the host prints the same after `host: ` |
+| device | `device: listening` | connected to the broker and subscribed to its to-device topic: start the host now |
+| device | `device: session open` | the host's HELLOs arrived and the session is open |
+| device | `device: stopped` | after SIGINT, SIGTERM or `-seconds N`; exit code 0 |
+| host | `host: starter_host (Go, runtime-go), MQTT URL, prefix P, device ID` | first line |
+| host | `host: session open: names agreed 3, schemas equal true` | phase 0 done |
+| host | `host: all 8 phases passed` | every check held; exit code 0 |
+| host | `host: FAILED in phase N: ...` | a check failed; exit code 1 |
+
+Exit codes: host 0 every check held, 1 a check failed, the link failed or the run took longer than 60 s, 2 usage; device 0 it ran and
+stopped, 1 it could not start or another connection took its client identifier, 2 usage. A broker that is not there shows as a host
+that fails in phase 0 after 10 s and a device that never prints `device: listening`. `go test ./starter` in `examples` builds the
+broker and both programs and runs exactly these command lines (`TestStarterOverMQTT`).
+
 ## Configuration
 
 `link.NewConfig(opts...)` takes the defaults of the spec: `WithMaxPacket`, `WithMaxMessage`, `WithChannels`, `WithSlots`,

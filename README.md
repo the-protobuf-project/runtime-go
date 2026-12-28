@@ -440,7 +440,8 @@ got, err := link.Call[[]byte, []byte](ctx, l, interval, []byte("2000"))
 Examples and tools:
 
 - [`link/cmd/linkpeer`](link/cmd/linkpeer): The Go peer of the Link interop test.
-- [`link/examples/starter/cmd/starter_host`](link/examples/starter/cmd/starter_host): The host of the starter over UDP: it talks to the device of examples/starter (the C device or the C++ device of runtime-cpp, a Go device, an ESP32-S3) and runs the eight phases of package host.
+- [`link/examples/starter/cmd/starter_device`](link/examples/starter/cmd/starter_device): The starter device in Go over an MQTT broker: the Thermometer service of examples/starter on the generated code of the role device, for a host of any language that reaches it through the same broker.
+- [`link/examples/starter/cmd/starter_host`](link/examples/starter/cmd/starter_host): The host of the starter: it talks to the device of examples/starter (the C device or the C++ device of runtime-cpp, a Go device, an ESP32-S3) and runs the eight phases of package host, over UDP or through an MQTT broker.
 
 </details>
 
