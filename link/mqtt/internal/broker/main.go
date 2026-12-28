@@ -17,7 +17,7 @@ import (
 	"github.com/mochi-mqtt/server/v2/packets"
 )
 
-// hook is the behaviour that the flags ask for.
+// hook is the behavior that the flags ask for.
 type hook struct {
 	mqtt.HookBase
 	srv       *mqtt.Server
