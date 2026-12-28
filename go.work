@@ -13,6 +13,7 @@ use (
 	./interfaces
 	./link
 	./link/examples
+	./link/telemetry
 	./network
 	./observability
 	./rfc

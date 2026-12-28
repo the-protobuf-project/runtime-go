@@ -78,6 +78,7 @@ comes with them. The summaries are the packages' own docs, collected by
 | [`interfaces`](interfaces) | The generic gRPC layer between a protorm-generated service and a store.Driver. |
 | [`link`](link) | The Go runtime of Link, a small message link between a device and anything else. |
 | [`link/mqtt/internal/broker`](link/mqtt/internal/broker) | A small MQTT 5 broker for the tests of link/mqtt and of the starter over MQTT. |
+| [`link/telemetry`](link/telemetry) | Turns the call tracing of a Link into operations of runtime-go's telemetry contracts. |
 | [`network`](network) | Provides GraphQL, HTTP and WebSocket clients behind one factory. |
 | [`observability`](observability) | Wires runtime-go modules to the telemetry-go SDK. |
 | [`rfc`](rfc) | Converts between the wire formats the IETF specified for contacts and calendars and the protobuf schemas that model them. |
@@ -390,7 +391,7 @@ book, err := svc.Get(ctx, "Book", "books/dune") // ErrNotFound -> codes.NotFound
 </details>
 
 <details>
-<summary><b>link</b> (21 packages)</summary>
+<summary><b>link</b> (22 packages)</summary>
 
 **Install**
 
@@ -433,6 +434,7 @@ got, err := link.Call[[]byte, []byte](ctx, l, interval, []byte("2000"))
 | [`link/memory`](link/memory) | The Link transport over two ends of a wire in one process: the test pair of spec.md section 4.5, and the way to run two links against each other without a socket. |
 | [`link/mqtt`](link/mqtt) | The Link transport over MQTT 5 through a broker (spec.md section 4.7, api.md section 7.3): one PUBLISH for each unit, QoS 1, a device topic pair prefix/device_id/from-device and prefix/device_id/to-device. |
 | [`link/serial`](link/serial) | The Link transport over a serial line: a UART, a USB CDC device or a pty, on macOS and Linux (spec.md section 4.5). |
+| [`link/trace`](link/trace) | Holds the call tracing of one Link: the events that the engine gives a hook, the mask that chooses which groups it gets, the recorder that folds them into one record for each call, and the join of the records of the two ends of a call. |
 | [`link/transport`](link/transport) | Defines what Link needs of everything under it: BLE GATT, a serial port, UDP, CAN, a test pair. |
 | [`link/udp`](link/udp) | The Link transport over UDP datagrams: one packet per datagram, a CRC trailer added by Link, progress ACKs and a unit of 24 to 1400 bytes (spec.md section 4.5). |
 | [`link/wire`](link/wire) | The byte layer of Link: pure functions on byte slices, with no state beyond the stream splitter, no clock and no I/O. |
@@ -458,6 +460,29 @@ go get example.test/linkmqttbroker
 Examples and tools:
 
 - [`link/mqtt/internal/broker`](link/mqtt/internal/broker): A small MQTT 5 broker for the tests of link/mqtt and of the starter over MQTT: one process on 127.0.0.1 built from mochi-mqtt, with switches for what a test needs from a broker that a real one does not do on request (a small Maximum Packet Size, a Receive Maximum, a refused subscription, a rejected PUBLISH, a PUBLISH that is taken and not delivered or delivered twice).
+
+</details>
+
+<details>
+<summary><b>link/telemetry</b> (1 package)</summary>
+
+**Install**
+
+```sh
+go get github.com/the-protobuf-project/runtime-go/link/telemetry
+```
+
+**Usage**
+
+```go
+a := linktelemetry.New(client.Signals(), "udp", names) // client is runtime-go/observability's
+defer a.Close()
+l, _ := udp.Connect(ctx, addr, link.NewConfig(link.WithTrace(a, trace.DefaultMask)))
+```
+
+| Package | What it does |
+| --- | --- |
+| [`link/telemetry`](link/telemetry) | Turns the call tracing of a Link into operations of runtime-go's telemetry contracts: a call is a client span at the caller and a server span at the callee, a publish a producer and a consumer span, each with the moments of tracing-events.md as span events and as attributes with their real times. |
 
 </details>
 
