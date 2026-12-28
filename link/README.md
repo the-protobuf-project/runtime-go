@@ -235,6 +235,11 @@ stopped, 1 it could not start or another connection took its client identifier, 
 that fails in phase 0 after 10 s and a device that never prints `device: listening`. `go test ./starter` in `examples` builds the
 broker and both programs and runs exactly these command lines (`TestStarterOverMQTT`).
 
+**Which program another language runs against.** `starter_host` and `starter_device` above are the only Go programs that carry a workload over MQTT:
+a C or Kotlin end of the starter (same switches, same lines) runs against the other Go program of the pair, with the broker above between them.
+`cmd/linkpeer`, the Go peer of the interop harness of runtime-cpp (the long workload, byte-for-byte traces), has no MQTT mode (serial, UDP and
+CAN over UDP only), so that workload has no Go peer over MQTT yet; a run of it over MQTT by another language needs a program of its own on the Go side.
+
 ## Configuration
 
 `link.NewConfig(opts...)` takes the defaults of the spec: `WithMaxPacket`, `WithMaxMessage`, `WithChannels`, `WithSlots`,
