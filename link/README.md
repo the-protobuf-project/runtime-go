@@ -1,7 +1,7 @@
 # Link
 
 The Go runtime of [Link](https://github.com/the-protobuf-project/link): a small message link between a device and anything
-else, over UDP, a serial line or a wire in memory. Packets, sessions, channels, acknowledged and best-effort messages, calls with
+else, over UDP, a serial line, MQTT, a CAN bus or a wire in memory. Packets, sessions, channels, acknowledged and best-effort messages, calls with
 a deadline and a cancel, and streaming with credit, written in pure Go from `spec.md` for backend programs on macOS and Linux that
 talk to devices. It passes the test vectors of the C, C++ and Kotlin runtimes and runs the interop tests against the C peer in both
 roles. What is not built is [at the end](#what-is-not-built).
@@ -18,7 +18,9 @@ roles. What is not built is [at the end](#what-is-not-built).
 | [`link/mqtt`](mqtt) | MQTT 5 through a broker (spec 4.7): `Connect` for a device, `Listen` for a host; the only package that imports an MQTT client (paho.golang) | built; no TLS, borrowed client or WebSocket test |
 | [`link/codec/protobuf`](codec/protobuf) | The codec for `proto.Message`, codec id 1 | built |
 | [`link/bluetooth`](bluetooth) | BLE central, the GATT profile of spec 4.6 | skeleton |
-| [`link/can`](can) | SocketCAN and SLCAN | skeleton |
+| [`link/can`](can) | The CAN binding (spec 4.8): `Connect`, `Use`, a frame port, UDP frames; SocketCAN and slcan ports as source | built over a simulated bus; SocketCAN and slcan not run |
+| [`link/can/isotp`](can/isotp) | Link's own ISO-TP engine of the CAN binding: no goroutine, no clock, no port; the 385 cases of `can.linkvec` | built |
+| [`link/can/sim`](can/sim) | A simulated CAN bus for tests: arbitration, bit counts, bus-off, overrun, loss | built |
 | [`link/examples`](examples) | The starter: a host, a device and the generated code, a module of its own | built |
 
 ## Installation
@@ -27,7 +29,7 @@ roles. What is not built is [at the end](#what-is-not-built).
 go get github.com/the-protobuf-project/runtime-go/link
 ```
 
-The module needs `google.golang.org/protobuf` (the codec) and `golang.org/x/sys` (termios, for `serial`). Nothing else.
+The module needs `google.golang.org/protobuf` (the codec) and `golang.org/x/sys` (termios for `serial`, SocketCAN for `can`). Nothing else.
 
 ## Usage
 
@@ -107,10 +109,40 @@ The examples of the package are compiled with its tests, and the ones over a wir
 | `serial` | `Connect(ctx, "/dev/cu.usbmodem1101", cfg, serial.WithBaud(115200))`, `Use(tty, cfg)` | a tty on macOS or Linux; termios from `golang.org/x/sys/unix` | ordered | COBS frame, CRC trailer, progress ACKs, fragment window |
 | `mqtt` | `Connect(ctx, cfg, mqtt.WithBroker("tcp://host:1883"), mqtt.WithDeviceID("dev-001"))` for a device; `Listen` + `Accept` for a host | an MQTT 5 broker; a unit of 20 to 65535 bytes (`WithUnitSize`, default 1100) cut to the broker's Maximum Packet Size | boundaries, integrity, ordered (not reliable) | progress ACKs, fragment window; no CRC, no frame |
 | `bluetooth` | `Connect`, `Use(client)` | a BLE stack library, not chosen | | not built |
-| `can` | `Connect` | spec section 4.7, not written | | not built |
+| `can` | `Connect(ctx, "can0", cfg, can.WithIDs(0x120, 0x121))`, `Use(port, cfg, opts...)` | a frame port: a SocketCAN interface (Linux, not run), an slcan adapter (not run), UDP frames (a test), or your own; see [CAN](#can) | boundaries, ordered | CRC trailer, progress ACKs, fragment window |
 
 `udp.Listen` is for a backend that devices send to: one port, one link for each device address, made at its first datagram.
 A transport that requires a fact it lacks is refused by name (`transport.MissingError`): `udp.WithRequire(transport.Reliable)` fails.
+
+## CAN
+
+`can` is the binding of spec 4.8: one unit for each ISO-TP message, over classic CAN or CAN FD, with Link's own ISO-TP engine (the 385 cases
+of `can.linkvec` pass, none skipped) over a frame port. The design is in `docs/design-can.md`.
+
+```go
+l, err := can.Connect(ctx, "can0", cfg, can.WithIDs(0x120, 0x121))                   // SocketCAN, Linux
+l, err := can.Connect(ctx, "slcan:/dev/cu.usbmodem1101@115200", cfg, can.WithFixed(0x12, 0x34, 6, 6))
+l, err := can.Use(port, cfg, can.WithFD(true), can.WithUnitSize(1000))             // a port of your own
+```
+
+- **The port.** `can.Port`: `Caps`, `State`, `Write(frame, tag)`, `Next`, `Notify`, `Abort`, `Recover`, `Close`. It never blocks and never calls
+  Link; `Next` gives frames, "sent" confirmations (N_As needs them), state changes and overruns. A port serves one link.
+- **Settings.** Identifiers (`WithIDs`, `WithExtended`, or `WithFixed` for the 29-bit form), `WithFD`, `WithTXDL`, `WithUnitSize` (24 to 65535, 244 by
+  default; 4096 and above uses the escape of the first frame), `WithMaxPacket`, `WithBlockSize`, `WithSTmin`, `WithHandOver`, `WithRecovery`, `WithBitRate`
+  (slcan), `WithStats` for the 12 counters of 4.8, `WithOnNote`. A setting out of its range is `ErrInvalidArgument`, and the facts are refused by name.
+- **Down and up.** Bus-off is transport down; the session is lost; the binding asks the controller to recover after 1 s, doubling to 60 s,
+  and the recovery is a new session. Error passive is counted and told, not down.
+- **Ports.** `can.OpenUDP` (one CAN frame in each datagram on 127.0.0.1, for tests and for the interop peer), `can.OpenSocketCAN` (Linux),
+  `can.OpenSlcan` (the Lawicel text protocol over `serial.OpenBytes`), and the simulated bus of `can/sim`.
+- **Not run.** SocketCAN and slcan are source that has never opened a socket or spoken to an adapter: there is no Linux, no CAN interface and
+  no adapter here, so each says "NOT RUN" in its doc comment. The SocketCAN port compiles for Linux (`GOOS=linux go vet ./can/...`); every
+  statement about slcan is written from memory, and its tests talk to a fake adapter written from the same memory. Nothing was run on
+  a real bus: bit timing, error counts and arbitration are those of the simulation.
+- **What differs from the C build.** No router (one port, one link). The hand-over queue holds 4 units by default (`WithHandOver`; the C
+  build holds 1; 4.8 asks for at least 1). STmin also holds across a block boundary, from the last CF; the C build sends the first CF after
+  a CTS at once. Link's timers run on the real clock, so the tests of a link above the bus run in real time, and the engine tests run in virtual time.
+  The slcan "sent" is the adapter's word that it took the frame, weaker than "on the bus"; `Abort` there drops nothing and bus-off is not seen.
+  A `Write` error other than "queue full" or "bus-off" loses that unit.
 
 ## Errors
 
@@ -184,13 +216,18 @@ review before a product relies on it** (spec section 10.8).
 - **Interop with C.** The harness of runtime-cpp (`link/tests/interop`, `TPP_INTEROP_GO`) runs `cmd/linkpeer` with the C peer in both
   roles: 33 tests, all passing: lockstep over the mild, harsh and 24-byte links, a long run of 10,000 messages, byte-for-byte equal
   traces, the streaming scripts and, in real time, UDP on 127.0.0.1 with a restart.
+- **CAN.** `go test ./can/...`: the 385 cases of `can.linkvec` against the engine; two links over the simulated bus (classic, extended, FD,
+  a message of 4,500 bytes with the escape) run publish, call and the three stream shapes; frame loss, a lost flow control frame (N_Bs), overrun, bus-off and recovery,
+  two links on one bus, refused settings; 2,000 acknowledged messages over a bus that loses 1 per cent of the frames; two links over UDP frames and over a fake slcan adapter;
+  two Go interop peers carry a session over CAN frames (`linkpeer --can-udp`). The race detector is clean.
 - **The starter.** `cd examples && go test ./...`; the cross test above.
 - `go vet`, `gofmt` and `golangci-lint` are clean.
 
 ## What is not built
 
-- **Bluetooth** (`bluetooth`) and **CAN** (`can`): packages with their types and `ErrNotImplemented`; the first waits for a BLE library
-  (not in the module cache), the second for section 4.7 of the spec.
+- **Bluetooth** (`bluetooth`): a package with its types and `ErrNotImplemented`; it waits for a BLE library (not in the module cache).
+- **CAN on hardware**: the SocketCAN port and the slcan port have never run; see [CAN](#can). No interop run with the C CAN binding: the two
+  share the bytes of the UDP frame port, but the C side has not built it.
 - **The call id**: a call is cancelled by its context, and its numeric id is not exposed, as the C API exposes it.
 
 ## Diagrams wanted

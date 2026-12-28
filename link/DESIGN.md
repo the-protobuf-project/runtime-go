@@ -3,8 +3,8 @@
 Status: built, except what is named here. Working and tested: `wire`; `core` (all 1,665 shared vectors pass, none is skipped; security is built,
 `docs/design-security.md`, and needs an independent review before a product relies on it); `crypto` (the provider of section 10); the program layer (the root package); `codec/protobuf`; the transports `memory`, `udp` and `serial`; the interop peer
 `cmd/linkpeer` (33 tests of the runtime-cpp harness with the C peer in both roles, all passing); and the starter in `examples`: the generated code of
-both roles, a host (`starter_host`, run against the C and the C++ device of runtime-cpp over UDP) and a device. Not built: `bluetooth` and `can` (skeletons
-that return `ErrNotImplemented`), and the numeric call id (a call is cancelled by its context). The sections below are the
+both roles, a host (`starter_host`, run against the C and the C++ device of runtime-cpp over UDP) and a device. The CAN binding (`can`, `docs/design-can.md`) is built and tested over a simulated bus and UDP frames; its SocketCAN and slcan ports have never run. Not built: `bluetooth` (a skeleton
+that returns `ErrNotImplemented`), and the numeric call id (a call is cancelled by its context). The sections below are the
 design as it was written. The design is written from `spec.md` (sections 1 to 8 and 14), `vectors.md`,
 `api.md`, `interop.md` and `generator.md` section 12 of the link repository, with the Kotlin runtime as the model for a managed language and
 `runtime-go/streams` as the house style. Diagrams are not drawn in this document (list at the end).
