@@ -37,6 +37,10 @@ func filterReplies(ws []waiting) []waiting {
 // pump runs the timers, sends every unit the core has and offers the waiting
 // commands again, until nothing moves.
 func (r *rtPeer) pump() {
+	if r.can != nil {
+		r.pumpCAN()
+		return
+	}
 	k := r.h.core
 	_ = k.Tick(r.now)
 	buf := make([]byte, k.WireUnitSize())

@@ -27,7 +27,7 @@ func (r *rtPeer) onLine(line string) bool {
 		r.quit = true
 	case c.name == "init":
 		return r.init(c.init)
-	case r.conn == nil:
+	case !r.inited():
 		r.print(errNotInitialised)
 	case c.name == "counters":
 		r.print(countersLine(r.h.core))
@@ -43,10 +43,13 @@ func (r *rtPeer) onLine(line string) bool {
 // A second init, after a good one, is refused.
 func (r *rtPeer) init(p initParams) bool {
 	switch {
-	case r.conn != nil:
+	case r.inited():
 		r.print(errAlreadyInitialised)
 		return false
-	case p.flags != flagBoundaries:
+	case r.cfg.can && p.flags != flagBoundaries|flagOrdered:
+		r.print("err init failed: FLAGS must be 5 over CAN frames")
+		return false
+	case !r.cfg.can && p.flags != flagBoundaries:
 		r.print("err init failed: FLAGS must be 1 over UDP")
 		return false
 	}
@@ -56,6 +59,9 @@ func (r *rtPeer) init(p initParams) bool {
 	if err != nil {
 		r.print("err init refused with " + strconv.Itoa(core.Code(err)))
 		return false
+	}
+	if r.cfg.can {
+		return r.initCAN(p, c, series)
 	}
 	local := &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: r.local}
 	remote := &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: r.remote}

@@ -30,6 +30,8 @@ type rtPeer struct {
 	start  time.Time
 	h      *holder
 	conn   *net.UDPConn
+	can    *canSide // set by init in the CAN mode; conn stays nil
+	cfg    rtConfig
 	local  int
 	remote int
 	lanes  [lanesCount][]waiting
@@ -60,17 +62,18 @@ func (r *rtPeer) clock() uint64 {
 }
 
 func runRealTime(ctx context.Context, cfg rtConfig, in io.Reader, out io.Writer) int {
-	r := &rtPeer{out: out, start: time.Now(), local: cfg.local, remote: cfg.remote}
+	r := &rtPeer{out: out, start: time.Now(), cfg: cfg, local: cfg.local, remote: cfg.remote}
 	r.h = newHolder(r.print)
 	r.print(banner)
 	lines := make(chan string, 4096)
 	go readLines(in, lines)
 	var datagrams chan []byte
+	var wake <-chan struct{} // the CAN port has an event
 	timer := time.NewTimer(maxSleep)
 	defer timer.Stop()
 	for !r.quit {
 		r.now = r.clock()
-		if r.conn != nil {
+		if r.inited() {
 			r.pump()
 		}
 		timer.Reset(maxSleep)
@@ -83,18 +86,26 @@ func runRealTime(ctx context.Context, cfg rtConfig, in io.Reader, out io.Writer)
 				r.quit = true
 				break
 			}
-			if r.onLine(line) && datagrams == nil {
+			switch {
+			case !r.onLine(line):
+			case r.can != nil:
+				wake = r.can.port.Notify()
+			case datagrams == nil:
 				datagrams = make(chan []byte, 4096)
 				go r.readUnits(datagrams)
 			}
 		case d := <-datagrams:
 			r.now = r.clock()
 			_ = r.h.core.Receive(d, r.now)
+		case <-wake:
 		case <-timer.C:
 		}
 	}
 	if r.conn != nil {
 		_ = r.conn.Close()
+	}
+	if r.can != nil {
+		_ = r.can.port.Close()
 	}
 	r.print(countersLine(r.h.core))
 	r.print("bye")

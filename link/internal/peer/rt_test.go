@@ -28,11 +28,16 @@ func freePort(t *testing.T) int {
 }
 
 func startRT(t *testing.T, local, remote int) *rtProc {
+	return startCfg(t, rtConfig{local: local, remote: remote})
+}
+
+// startCfg is startRT with the whole command line.
+func startCfg(t *testing.T, cfg rtConfig) *rtProc {
 	inR, inW := io.Pipe()
 	outR, outW := io.Pipe()
 	p := &rtProc{in: inW, lines: make(chan string, 1024), exit: make(chan int, 1)}
 	go func() {
-		p.exit <- runRealTime(context.Background(), rtConfig{local, remote}, inR, outW)
+		p.exit <- runRealTime(context.Background(), cfg, inR, outW)
 		outW.Close()
 	}()
 	go func() {

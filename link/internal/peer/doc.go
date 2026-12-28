@@ -10,6 +10,10 @@
 //
 //	linkpeer                        # lockstep, commands on stdin
 //	linkpeer --udp 4000 4001        # real time
+//	linkpeer --can-udp 4000 4001    # real time, units as CAN frames in datagrams (add --fd for CAN FD)
+//
+// The CAN mode (--can-udp, FLAGS 5 in the init line) carries the units as ISO-TP messages of the CAN binding,
+// one CAN frame in each datagram; the identifiers and the frame format are in rtcan.go.
 //
 // A lockstep peer started with --key HEX64 (and --key-id N, --wrong-key) makes
 // every link it builds a required side of spec section 10 (interop.md section
