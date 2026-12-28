@@ -3,6 +3,7 @@ package core
 import (
 	"encoding/binary"
 
+	"github.com/the-protobuf-project/runtime-go/link/trace"
 	"github.com/the-protobuf-project/runtime-go/link/wire"
 )
 
@@ -37,6 +38,9 @@ func (c *Core) poll(out []byte, now uint64) int {
 		c.pkt = binary.LittleEndian.AppendUint32(c.pkt, wire.CRC32(prefix, c.pkt))
 	}
 	c.ctr[PacketsOut]++
+	if c.tr.wants(trace.Packets) {
+		c.tracePktOut()
+	}
 	if !c.bind.framed {
 		return copy(out, c.pkt)
 	}

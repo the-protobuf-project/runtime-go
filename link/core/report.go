@@ -116,20 +116,29 @@ func (r *reporter) release() {
 // handlerStatus maps the error of a handler to the ACK status and counts the
 // results that Link cannot use (spec.md section 7.3).
 func (c *Core) handlerStatus(err error) int {
+	status, bad := ackOfResult(err)
+	if bad {
+		c.ctr[HandlerBadResult]++
+	}
+	return status
+}
+
+// ackOfResult maps the error of a handler to the ACK status, and says whether
+// it is a result that Link cannot use (answered MALFORMED).
+func ackOfResult(err error) (status int, bad bool) {
 	switch {
 	case err == nil:
-		return ackOK
+		return ackOK, false
 	case errors.Is(err, ErrBusy):
-		return ackBusy
+		return ackBusy, false
 	case errors.Is(err, ErrNoHandler):
-		return ackNoHandler
+		return ackNoHandler, false
 	case errors.Is(err, ErrUnknownID):
-		return ackUnknownID
+		return ackUnknownID, false
 	case errors.Is(err, ErrUnsupported):
-		return ackUnsupported
+		return ackUnsupported, false
 	case errors.Is(err, ErrInvalidArgument):
-		return ackMalformed
+		return ackMalformed, false
 	}
-	c.ctr[HandlerBadResult]++
-	return ackMalformed
+	return ackMalformed, true
 }

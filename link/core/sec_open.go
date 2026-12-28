@@ -15,16 +15,16 @@ func (c *Core) sealedRx(pkt []byte) {
 	s := &c.sec
 	switch {
 	case pkt[0]&0x0F != 0:
-		c.ctr[DropReservedFlag]++
+		c.drop(DropReservedFlag)
 	case c.s.state == StateClosed:
-		c.ctr[DropNotEstablished]++
+		c.drop(DropNotEstablished)
 	case c.s.state == StateHello:
-		c.ctr[DropNotEstablished]++
+		c.drop(DropNotEstablished)
 		c.hello.sendStray(c.rxNow)
 	case !s.keyed:
-		c.ctr[DropNoKeys]++
+		c.drop(DropNoKeys)
 	case len(pkt) < minSealedLen:
-		c.ctr[DropTruncated]++
+		c.drop(DropTruncated)
 	default:
 		c.openSealed(pkt)
 	}
@@ -37,22 +37,22 @@ func (c *Core) openSealed(pkt []byte) {
 	s := &c.sec
 	ctr := binary.LittleEndian.Uint32(pkt[1:])
 	if !s.win.fresh(ctr) {
-		c.ctr[DropReplay]++
+		c.drop(DropReplay)
 		return
 	}
 	inner, ok, err := s.cfg.Crypto.Open(s.openBuf[:0], &s.recvKey, nonceOf(ctr), nil, pkt[5:])
 	if err != nil || !ok {
-		c.ctr[DropAuth]++
+		c.drop(DropAuth)
 		return
 	}
 	s.win.mark(ctr)
 	if t := wire.Type(inner[0] >> 4 & 3); inner[0]>>6 != 0 || (t != wire.TypeData && t != wire.TypeAck) {
-		c.ctr[DropBadType]++
+		c.drop(DropBadType)
 		return
 	}
 	p, d := wire.Parse(inner)
 	if d != 0 {
-		c.ctr[d-1]++
+		c.drop(Counter(d - 1))
 		return
 	}
 	c.rxSealed = true
@@ -81,7 +81,7 @@ func (c *Core) plainDropped(p *wire.Packet) bool {
 		allowed = p.Data.Channel == 0 && p.Data.Kind == opSecure
 	}
 	if !allowed {
-		c.ctr[DropPlain]++
+		c.drop(DropPlain)
 	}
 	return !allowed
 }

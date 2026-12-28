@@ -1,6 +1,9 @@
 package core
 
-import "github.com/the-protobuf-project/runtime-go/link/wire"
+import (
+	"github.com/the-protobuf-project/runtime-go/link/trace"
+	"github.com/the-protobuf-project/runtime-go/link/wire"
+)
 
 // callAdmitRequest is admission step 8 for a REQUEST: it reserves an entry.
 // It returns -1 to go on, else the status that answers the message.
@@ -24,9 +27,13 @@ func (c *Core) callAdmitRequest(h *wire.Header) int {
 	return -1
 }
 
-// callAbandoned frees the entry that a REQUEST had reserved.
-func (c *Core) callAbandoned(h wire.Header) {
+// callAbandoned frees the entry that a REQUEST had reserved, or that its
+// handler refused with the ACK status status (the tracing says why it ended).
+func (c *Core) callAbandoned(h wire.Header, status int) {
 	if e := c.findServed(h.CallID); e != nil && e.state != ssReplying {
+		if e.state == ssHandling {
+			c.servedDone(e, completionStatus(status))
+		}
 		e.free()
 	}
 }
@@ -39,7 +46,14 @@ func (c *Core) deliverRequest(ch int, h *wire.Header, payload []byte, now uint64
 	}
 	e.state, e.channel = ssHandling, ch
 	e.timerAt = plus(now, uint64(h.DeadlineMs))
+	own := c.tr.t != nil && !c.tr.above // else the layer above reports the handler (TraceHandler)
+	if own {
+		c.traceHandler(trace.HandlerBegin, uint8(ch), wire.KindRequest, h, nil)
+	}
 	err := c.rep.request(Request{Channel: ch, ID: h.ID, CallID: h.CallID, DeadlineMs: h.DeadlineMs, Payload: payload})
+	if own {
+		c.traceHandler(trace.HandlerEnd, uint8(ch), wire.KindRequest, h, err)
+	}
 	if e.state == ssReplying {
 		if err != nil {
 			c.ctr[HandlerBadResult]++
@@ -53,6 +67,7 @@ func (c *Core) deliverRequest(ch int, h *wire.Header, payload []byte, now uint64
 func (c *Core) onCancel(callID int) int {
 	if e := c.findServed(callID); e != nil && e.state == ssHandling {
 		c.stopServedStream(e)
+		c.servedDone(e, StatusCancelled)
 		e.free()
 		c.rep.event(EventCallCancelled, int32(callID), 0)
 	}
@@ -81,6 +96,9 @@ func (c *Core) replyCall(callID, status int, payload []byte) error {
 	m.owner, m.ref = ownReply, e.idx
 	m.load(payload)
 	e.reply, e.state, e.stream.grantWait, e.timerAt = m, ssReplying, false, never
+	if c.tr.t != nil {
+		c.traceSent(trace.ReplyQueued, m, 0, status, len(payload), 0)
+	}
 	c.accept(m)
 	return nil
 }
@@ -95,6 +113,7 @@ func (c *Core) servedExpired(i int) {
 	id := e.callID
 	c.ctr[CallsExpired]++
 	c.stopServedStream(e)
+	c.servedDone(e, StatusDeadlineExceeded)
 	e.free()
 	c.rep.event(EventCallExpired, int32(id), 0)
 }

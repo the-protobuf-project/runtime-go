@@ -1,6 +1,9 @@
 package core
 
-import "github.com/the-protobuf-project/runtime-go/link/wire"
+import (
+	"github.com/the-protobuf-project/runtime-go/link/trace"
+	"github.com/the-protobuf-project/runtime-go/link/wire"
+)
 
 // streamOf finds the stream state that an incoming stream message names:
 // ITEM, END and RGRANT the served call, RITEM and GRANT the issued one.
@@ -41,8 +44,14 @@ func (c *Core) deliverStream(ch int, kind uint8, h *wire.Header, payload []byte)
 	}
 	switch kind {
 	case wire.KindItem, wire.KindRItem:
-		status := c.handlerStatus(c.rep.item(Item{Channel: ch, CallID: h.CallID, Reply: kind == wire.KindRItem,
-			Payload: payload}))
+		if c.tr.t != nil {
+			c.traceHandler(trace.HandlerBegin, uint8(ch), kind, h, nil)
+		}
+		err := c.rep.item(Item{Channel: ch, CallID: h.CallID, Reply: kind == wire.KindRItem, Payload: payload})
+		if c.tr.t != nil {
+			c.traceHandler(trace.HandlerEnd, uint8(ch), kind, h, err)
+		}
+		status := c.handlerStatus(err)
 		if status == ackOK {
 			if st = c.streamOf(kind, h.CallID); st != nil {
 				st.received++ // the handler may have ended the call

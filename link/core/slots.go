@@ -75,7 +75,7 @@ func (c *Core) abandon(s *rxSlot) {
 	hdr := s.hdr
 	s.free()
 	if req {
-		c.callAbandoned(hdr)
+		c.callAbandoned(hdr, ackOK)
 	}
 }
 

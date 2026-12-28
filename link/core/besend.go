@@ -1,6 +1,9 @@
 package core
 
-import "github.com/the-protobuf-project/runtime-go/link/wire"
+import (
+	"github.com/the-protobuf-project/runtime-go/link/trace"
+	"github.com/the-protobuf-project/runtime-go/link/wire"
+)
 
 // beSender queues the best-effort messages of one channel; its packets are
 // taken one message at a time, in order.
@@ -42,6 +45,14 @@ func (c *Core) takeBE(ch int) bool {
 		m.bePacket = c.packetSize()
 	}
 	end, _ := c.cut(m, m.beSeq, m.beOffset, c.cutSize(m, m.bePacket))
+	if c.tr.t != nil {
+		if m.beOffset == 0 {
+			c.traceSent(trace.FirstOut, m, m.beSeq, 0, c.cutBody, 0)
+		}
+		if end >= len(m.payload) { // for a best-effort message DONE says that its last packet was taken
+			c.traceSent(trace.Done, m, m.beSeq, 0, 0, 0)
+		}
+	}
 	m.beOffset = end
 	if end >= len(m.payload) {
 		b.head = m.next

@@ -9,12 +9,12 @@ func (c *Core) receiveAcked(d *wire.Data, now uint64) {
 	case 0:
 		c.currentAcked(d, rx, now)
 	case 255:
-		c.ctr[DropStaleSeq]++
+		c.drop(DropStaleSeq)
 		if rx.finished {
 			rx.markFinal()
 		}
 	default:
-		c.ctr[DropStaleSeq]++
+		c.drop(DropStaleSeq)
 	}
 }
 
@@ -39,7 +39,7 @@ func (c *Core) overSlot(d *wire.Data, slot *rxSlot, rx *rxState, now uint64) {
 	st, _, _, hlen := c.readHead(d)
 	switch v, s, _ := c.early(d, st, hlen); {
 	case v == vBadFragment:
-		c.ctr[DropBadFragment]++
+		c.drop(DropBadFragment)
 	case v == vRefused:
 		c.dropKey(d.Channel, true)
 		c.answer(bare(d), s, rx, false)
@@ -54,7 +54,7 @@ func (c *Core) firstAcked(d *wire.Data, rx *rxState, now uint64) {
 	v, s, a := c.judge(d)
 	switch v {
 	case vBadFragment:
-		c.ctr[DropBadFragment]++
+		c.drop(DropBadFragment)
 	case vRefused:
 		if !d.Frag || c.completeInItself(d) {
 			c.dropKey(d.Channel, true)
@@ -92,12 +92,12 @@ func (c *Core) inSlot(d *wire.Data, slot *rxSlot, rx *rxState, now uint64) {
 	case slotCopied:
 		c.markProgress(rx, slot, false)
 	case slotBadFragment:
-		c.ctr[DropBadFragment]++
+		c.drop(DropBadFragment)
 	case slotDuplicate:
-		c.ctr[DropStaleSeq]++
+		c.drop(DropStaleSeq)
 		c.markProgress(rx, slot, true)
 	case slotGap:
-		c.ctr[DropGap]++
+		c.drop(DropGap)
 		c.markProgress(rx, slot, true)
 	}
 }

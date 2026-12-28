@@ -1,6 +1,8 @@
 package link_test
 
 import (
+	"context"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -64,5 +66,59 @@ func TestTracePanicIsContained(t *testing.T) {
 	}
 	if p.a.State() != link.StateOpen {
 		t.Fatalf("the link did not go on: %v", p.a.State())
+	}
+}
+
+// codes lists the codes of the events, to compare.
+func codes(es []trace.Event) string {
+	var out []string
+	for _, e := range es {
+		out = append(out, e.Code.String())
+	}
+	return strings.Join(out, " ")
+}
+
+// waitFor polls until the sink has an event of the code, or fails.
+func (s *sink) waitFor(t *testing.T, code trace.Code) {
+	t.Helper()
+	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(time.Millisecond) {
+		for _, e := range s.get() {
+			if e.Code == code {
+				return
+			}
+		}
+	}
+	t.Fatalf("no %v in %s", code, codes(s.get()))
+}
+
+// TestTraceOfACallThroughTheLink: the handler runs on a goroutine of the link layer, which reports its
+// begin and end; the order at each end is that of tracing-events.md section 3.
+func TestTraceOfACallThroughTheLink(t *testing.T) {
+	sa, sb := &sink{}, &sink{}
+	p := newPairCfg(t, cfg(link.WithTrace(sa, trace.DefaultMask)), cfg(link.WithTrace(sb, trace.DefaultMask)))
+	stop, err := p.b.Serve(method, func(_ context.Context, r link.Request) (any, error) { return []byte("pong"), nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stop()
+	var got []byte
+	if err := p.a.Call(ctx(t), method, []byte("ping"), &got); err != nil {
+		t.Fatal(err)
+	}
+	sb.waitFor(t, trace.Done)
+	if a := codes(sa.get()); a != "SESSION_OPEN START FIRST_OUT ACKED IN DONE" {
+		t.Errorf("caller: %s", a)
+	}
+	if b := codes(sb.get()); b != "SESSION_OPEN IN HANDLER_BEGIN HANDLER_END REPLY_QUEUED FIRST_OUT ACKED DONE" {
+		t.Errorf("callee: %s", b)
+	}
+	ea, eb := sa.get()[1], sb.get()[1] // START at the caller, IN at the callee
+	if ea.CallID != eb.CallID || ea.MyNonce != eb.PeerNonce || int(ea.ID) != method.ID || int(eb.ID) != method.ID {
+		t.Errorf("the key of the call differs: %+v and %+v", ea, eb)
+	}
+	for _, e := range sb.get() {
+		if e.AtNs <= 0 {
+			t.Errorf("%v has no stamp", e.Code)
+		}
 	}
 }

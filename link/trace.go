@@ -39,15 +39,28 @@ func (s *stamper) Trace(e trace.Event) {
 // traced is true when a hook is set and its mask is not 0.
 func (l *link) traced() bool { return l.cfg.Trace != nil && l.cfg.TraceMask != 0 }
 
-// traceHandler tells the hook that the handler of a served call begins or ends,
-// from the goroutine of the handler: the event is made by the owner, in its
-// order, with the stamp of the moment it happened.
-func (l *link) traceHandler(begin bool, sc *servedCall, id int) {
-	if !l.traced() {
-		return
+// traceAt is the stamp of this moment when a hook is set, else 0.
+func (l *link) traceAt() int64 {
+	if l.traced() {
+		return trace.Now()
 	}
-	at := trace.Now()
-	_ = l.post(func() { _ = l.c.TraceHandler(begin, sc.channel, id, sc.id, 0, at) })
+	return 0
+}
+
+// handlerEvent tells the hook, on the owner, that the handler of the served
+// call sc begins or ends; at is the stamp of the moment (0: no hook).
+func (l *link) handlerEvent(begin bool, sc *servedCall, id int, at int64) {
+	if at != 0 {
+		_ = l.c.TraceHandler(begin, sc.channel, id, sc.id, 0, at)
+	}
+}
+
+// traceHandler is handlerEvent for a goroutine of a handler: the event is made
+// by the owner, in its order, with the stamp of the moment it happened.
+func (l *link) traceHandler(begin bool, sc *servedCall, id int, at int64) {
+	if at != 0 {
+		_ = l.post(func() { l.handlerEvent(begin, sc, id, at) })
+	}
 }
 
 // tracedCore returns cc with the hook of the link in it.

@@ -31,6 +31,7 @@ type Core struct {
 	emit     func([]byte, wire.DropReason)
 	pkt      []byte // the packet being built
 	body     []byte // scratch for a message header and payload
+	cutBody  int    // bytes of the body of the packet that cut built last
 }
 
 // New builds a link from its settings, the facts of its transport, the source

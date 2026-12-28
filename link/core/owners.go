@@ -62,11 +62,12 @@ func (c *Core) finished(m *txMsg, outcome int) {
 	switch m.owner {
 	case ownRequest:
 		if e := c.issuedOf(m); e != nil && e.request == m && outcome != outcomeLost {
-			e.request = nil
+			e.retx, e.request = m.retx, nil
 			c.requestEnded(e, outcome)
 		}
 	case ownReply:
 		if e := c.servedOf(m); e != nil && e.reply == m && outcome != outcomeLost {
+			c.servedDone(e, completionStatus(outcome))
 			e.free()
 		}
 	case ownCancel:

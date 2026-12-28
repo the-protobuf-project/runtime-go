@@ -1,34 +1,39 @@
 package core
 
-import "github.com/the-protobuf-project/runtime-go/link/wire"
+import (
+	"github.com/the-protobuf-project/runtime-go/link/trace"
+	"github.com/the-protobuf-project/runtime-go/link/wire"
+)
 
 // arrived names a message whose answer is being decided.
 type arrived struct {
-	channel, kind  uint8
-	ackReq, hasHdr bool
-	hdr            wire.Header
+	channel, kind, seq uint8
+	ackReq, hasHdr     bool
+	hdr                wire.Header
 }
 
 func arrivedOf(d *wire.Data, a *accepted) arrived {
-	return arrived{channel: d.Channel, kind: a.kind, ackReq: d.AckReq, hasHdr: a.hasHdr, hdr: a.hdr}
+	return arrived{channel: d.Channel, kind: a.kind, seq: d.Seq, ackReq: d.AckReq, hasHdr: a.hasHdr, hdr: a.hdr}
 }
 
 func arrivedOfSlot(s *rxSlot) arrived {
-	return arrived{channel: s.channel, kind: s.kind, ackReq: s.ackReq, hasHdr: s.hasHdr, hdr: s.hdr}
+	return arrived{channel: s.channel, kind: s.kind, seq: s.seq, ackReq: s.ackReq, hasHdr: s.hasHdr, hdr: s.hdr}
 }
 
-func bare(d *wire.Data) arrived { return arrived{channel: d.Channel, kind: d.Kind, ackReq: d.AckReq} }
+func bare(d *wire.Data) arrived {
+	return arrived{channel: d.Channel, kind: d.Kind, seq: d.Seq, ackReq: d.AckReq}
+}
 
 // onData is the entry of DATA in ESTABLISHED and OPEN (spec.md section 5).
 func (c *Core) onData(d *wire.Data, now uint64) {
 	switch {
 	case int(d.Channel) >= c.lim.channels:
-		c.ctr[DropNoChannel]++
+		c.drop(DropNoChannel)
 		if d.AckReq {
 			c.ch.absentCh, c.ch.absentSq = int(d.Channel), d.Seq
 		}
 	case c.violatesAckReq(d):
-		c.ctr[DropProtocol]++
+		c.drop(DropProtocol)
 	case d.AckReq:
 		c.receiveAcked(d, now)
 	default:
@@ -56,7 +61,7 @@ func (c *Core) violatesAckReq(d *wire.Data) bool {
 // answer ends an acknowledged message with a status: its seq is consumed.
 func (c *Core) answer(a arrived, status int, rx *rxState, release bool) {
 	if release && a.hasHdr && a.kind == wire.KindRequest {
-		c.callAbandoned(a.hdr)
+		c.callAbandoned(a.hdr, status)
 	}
 	c.answered(a, status)
 	if a.channel == 0 && c.sec.required {
@@ -81,11 +86,20 @@ func (c *Core) answered(a arrived, status int) {
 // deliver hands a complete message to its handler and returns the ACK status
 // (spec.md section 7.3).
 func (c *Core) deliver(a arrived, payload []byte, now uint64) int {
+	if c.tr.t != nil {
+		c.traceIn(&a, payload)
+	}
 	switch {
 	case a.channel == 0:
 		return c.completeControl(a.kind, payload)
 	case a.kind == wire.KindPublish:
+		if c.tr.t != nil {
+			c.traceHandler(trace.HandlerBegin, a.channel, a.kind, &a.hdr, nil)
+		}
 		err := c.rep.message(Message{Channel: int(a.channel), ID: a.hdr.ID, Acknowledged: a.ackReq, Payload: payload})
+		if c.tr.t != nil {
+			c.traceHandler(trace.HandlerEnd, a.channel, a.kind, &a.hdr, err)
+		}
 		return c.handlerStatus(err)
 	case a.hasHdr:
 		return c.callDeliver(a.channel, a.kind, &a.hdr, payload, now)

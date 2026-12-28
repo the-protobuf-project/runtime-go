@@ -9,7 +9,7 @@ func (c *Core) receiveBE(d *wire.Data, now uint64) {
 	case d.Frag && d.Offset > 0:
 		c.continuationBE(d, now)
 	case rx.haveBe && (rx.lastBe-d.Seq) < beStaleWindow:
-		c.ctr[DropStaleSeq]++
+		c.drop(DropStaleSeq)
 	default:
 		c.firstBE(d, rx, now)
 	}
@@ -18,7 +18,7 @@ func (c *Core) receiveBE(d *wire.Data, now uint64) {
 func (c *Core) firstBE(d *wire.Data, rx *rxState, now uint64) {
 	v, s, a := c.judge(d)
 	if v == vBadFragment {
-		c.ctr[DropBadFragment]++
+		c.drop(DropBadFragment)
 		return
 	}
 	rx.lastBe, rx.haveBe = d.Seq, true
@@ -43,7 +43,7 @@ func (c *Core) firstBE(d *wire.Data, rx *rxState, now uint64) {
 func (c *Core) continuationBE(d *wire.Data, now uint64) {
 	slot := c.matchSlot(d.Channel, false, d.Seq)
 	if slot == nil {
-		c.ctr[DropNoSlot]++
+		c.drop(DropNoSlot)
 		return
 	}
 	switch c.feed(slot, d.Offset, d.Body, now) {
@@ -53,11 +53,11 @@ func (c *Core) continuationBE(d *wire.Data, now uint64) {
 		slot.free()
 		c.answered(msg, c.deliver(msg, payload, now))
 	case slotBadFragment:
-		c.ctr[DropBadFragment]++
+		c.drop(DropBadFragment)
 	case slotDuplicate:
-		c.ctr[DropStaleSeq]++
+		c.drop(DropStaleSeq)
 	case slotGap:
-		c.ctr[DropGap]++
+		c.drop(DropGap)
 		c.abandon(slot)
 	}
 }

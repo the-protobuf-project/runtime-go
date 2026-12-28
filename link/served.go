@@ -116,6 +116,7 @@ func (l *link) runHandler(h *handler, sc *servedCall, req Request) {
 		resp any
 		err  error
 	)
+	l.traceHandler(true, sc, req.ID, l.traceAt())
 	func() {
 		defer func() {
 			if p := recover(); p != nil {
@@ -128,15 +129,18 @@ func (l *link) runHandler(h *handler, sc *servedCall, req Request) {
 			resp, err = h.stream(sc.ctx, &Served{l: l, sc: sc, req: req})
 		}
 	}()
+	ended := l.traceAt()
 	if f := sc.failed(); f != nil {
 		resp, err = nil, f // the entry stays: the REPLY carries the status that failed
 	} else if sc.ctx.Err() != nil {
+		l.traceHandler(false, sc, req.ID, ended)
 		return // the call ended: the core has freed it and nobody waits for a reply
 	}
 	status, payload := l.replyOf(resp, err)
 	o := newOp(opReply, sc.channel, sc.id, payload)
 	o.status = status
 	_ = l.post(func() {
+		l.handlerEvent(false, sc, req.ID, ended) // before the REPLY is queued, which the handler's result causes
 		if l.served[sc.id] != sc {
 			o.finish(nil, nil)
 			return

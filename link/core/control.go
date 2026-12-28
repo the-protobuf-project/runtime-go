@@ -1,5 +1,9 @@
 package core
 
+import (
+	"github.com/the-protobuf-project/runtime-go/link/trace"
+)
+
 // The control opcodes of channel 0 (spec.md section 8.5).
 const (
 	opSetup  = 0
@@ -101,6 +105,9 @@ func (c *Core) controlFinished(m *txMsg, outcome int) {
 	case ownPing:
 		c.rep.result(Completion{Status: completionStatus(outcome)})
 	case ownPublish:
+		if c.tr.t != nil {
+			c.traceSent(trace.Done, m, 0, int(completionStatus(outcome)), 0, m.retx)
+		}
 		c.rep.result(Completion{Channel: int(m.channel), Status: completionStatus(outcome)})
 	}
 }

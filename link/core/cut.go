@@ -31,6 +31,7 @@ func (c *Core) cut(m *txMsg, seq uint8, offset, size int) (end int, frag bool) {
 		d.Frag, d.Offset = true, offset
 		d.Body = m.payload[offset:end]
 	}
+	c.cutBody = len(d.Body)
 	c.pkt = wire.AppendData(c.pkt[:0], d)
 	return end, d.Frag
 }

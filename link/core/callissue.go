@@ -73,14 +73,12 @@ func (c *Core) onReply(h *wire.Header, payload []byte) int {
 	if e == nil {
 		return ackOK
 	}
-	status := Status(h.Status)
-	if status > StatusUnauthenticated {
-		status = StatusUnknown
-	}
+	status := replyStatus(h.Status)
 	c.holdCan()
 	inFlight := c.stopStreams(e)
 	if e.state == csIssued || inFlight {
 		e.state, e.timerAt = csReplied, never
+		c.callDone(e, status)
 		c.rep.result(Completion{CallID: e.callID, Channel: e.channel, Status: status, Payload: payload})
 	} else {
 		c.finishCall(e, status, payload)
@@ -92,6 +90,7 @@ func (c *Core) onReply(h *wire.Header, payload []byte) int {
 // finishCall frees the entry, reports the completion and CAN_SEND.
 func (c *Core) finishCall(e *issuedEntry, status Status, payload []byte) {
 	comp := Completion{CallID: e.callID, Channel: e.channel, Status: status, Payload: payload}
+	c.callDone(e, status)
 	e.free()
 	c.rep.result(comp)
 	c.freed()
@@ -113,6 +112,7 @@ func (c *Core) terminate(e *issuedEntry, status Status) {
 	request := e.request
 	e.state, e.timerAt = csCancelling, never
 	comp := Completion{CallID: e.callID, Channel: e.channel, Status: status}
+	c.callDone(e, status)
 	c.holdCan()
 	if wasWaiting {
 		c.enqueueCancel(e)

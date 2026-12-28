@@ -1,5 +1,9 @@
 package core
 
+import (
+	"github.com/the-protobuf-project/runtime-go/link/trace"
+)
+
 // phase is the state of the acknowledged message in flight (spec.md 14.2).
 type phase uint8
 
@@ -57,9 +61,13 @@ func (c *Core) takeAcked(ch int, now uint64) bool {
 		c.beforeFirst(a.m, now)
 		c.secTaken(a.m)
 	}
+	first, retry := a.sentEnd < 0, a.repeating
 	end, frag := c.cut(a.m, a.seq, a.nextOffset, c.cutSize(a.m, a.packetSize))
-	if a.repeating {
+	if retry {
 		c.ctr[Retransmits]++
+	}
+	if c.tr.t != nil && (first || retry) {
+		c.traceTaken(a, retry)
 	}
 	a.repeating = a.repeating && end < a.sentEnd
 	a.nextOffset, a.sentEnd = end, max(a.sentEnd, end)
@@ -72,6 +80,21 @@ func (c *Core) takeAcked(ch int, now uint64) bool {
 	}
 	a.retransmitAt = plus(now, a.timeout)
 	return true
+}
+
+// traceTaken emits FIRST_OUT for the first packet of the message in flight and
+// RETX for a packet taken again after a timer (the number of the retry) or
+// after a BUSY (the number of the resend).
+func (c *Core) traceTaken(a *ackSender, retry bool) {
+	code, aux := trace.FirstOut, 0
+	if retry || a.sends > 1 {
+		code, aux = trace.Retx, a.sends-1
+		if retry {
+			aux = a.retries
+		}
+		a.m.retx++
+	}
+	c.traceSent(code, a.m, a.seq, 0, c.cutBody, aux)
 }
 
 // rearm restarts the retransmission timer after a progress ACK.

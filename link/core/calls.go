@@ -36,12 +36,21 @@ type issuedEntry struct {
 	deadlineAt uint64
 	timerAt    uint64
 	stream     streamState
+	retx       int // packets of the REQUEST taken again, kept when the REQUEST ends (tracing)
+}
+
+// retransmitted counts the packets of the REQUEST that were taken again.
+func (e *issuedEntry) retransmitted() int {
+	if e.request != nil {
+		return e.request.retx
+	}
+	return e.retx
 }
 
 func (e *issuedEntry) isOpen() bool { return e.state == csIssued || e.state == csWaiting }
 
 func (e *issuedEntry) free() {
-	e.state, e.request, e.cancel, e.timerAt = csFree, nil, nil, never
+	e.state, e.request, e.cancel, e.timerAt, e.retx = csFree, nil, nil, never, 0
 	e.stream.reset()
 }
 
@@ -133,7 +142,13 @@ func (c *Core) nextCallID() int {
 func (c *Core) callsEnded() {
 	for i := range c.calls.issued {
 		if e := &c.calls.issued[i]; e.isOpen() {
+			c.callDone(e, StatusUnavailable)
 			c.rep.result(Completion{CallID: e.callID, Channel: e.channel, Status: StatusUnavailable})
+		}
+	}
+	for i := range c.calls.served {
+		if e := &c.calls.served[i]; e.state == ssHandling || e.state == ssReplying {
+			c.servedDone(e, StatusUnavailable)
 		}
 	}
 	for i := range c.calls.issued {

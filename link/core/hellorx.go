@@ -6,7 +6,7 @@ import "github.com/the-protobuf-project/runtime-go/link/wire"
 func (c *Core) onHello(h *wire.Hello, now uint64) {
 	switch {
 	case h.MyNonce == c.s.myNonce:
-		c.ctr[DropBadHello]++
+		c.drop(DropBadHello)
 		if c.s.state == StateHello {
 			c.s.myNonce = c.freshNonce()
 		}

@@ -1,5 +1,10 @@
 package core
 
+import (
+	"github.com/the-protobuf-project/runtime-go/link/trace"
+	"github.com/the-protobuf-project/runtime-go/link/wire"
+)
+
 // chanLayer is the state of every channel: senders, receivers, slots and the
 // control channel (spec.md sections 5 and 6, 8.5).
 type chanLayer struct {
@@ -84,6 +89,9 @@ func (c *Core) offerPosition(channel int) {
 
 // accept queues a message on its channel.
 func (c *Core) accept(m *txMsg) {
+	if c.tr.t != nil && m.kind != wire.KindCancel && m.kind != wire.KindReply {
+		c.traceSent(trace.Start, m, 0, 0, len(m.payload), m.hdr.DeadlineMs)
+	}
 	if m.acked {
 		c.acceptAcked(int(m.channel), m)
 	} else {

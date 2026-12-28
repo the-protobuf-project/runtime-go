@@ -38,6 +38,7 @@ type txMsg struct {
 	beSeq         uint8
 	beOffset      int
 	bePacket      int
+	retx          int // packets taken again, for the tracing (DONE)
 }
 
 // takeTx takes a free transmit slot, or nil.
