@@ -41,9 +41,9 @@ func readPacket(r *bufio.Reader) (packet, error) {
 	}
 	n, shift := 0, 0
 	for i := 0; i < 4; i++ {
-		b, err := r.ReadByte()
-		if err != nil {
-			return packet{}, err
+		b, berr := r.ReadByte()
+		if berr != nil {
+			return packet{}, berr
 		}
 		n |= int(b&0x7F) << shift
 		shift += 7
