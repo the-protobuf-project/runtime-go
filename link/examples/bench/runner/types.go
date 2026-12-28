@@ -22,7 +22,7 @@ type Op func(ctx context.Context) (first time.Duration, err error)
 type Snapshot struct {
 	Retransmits, WouldBlock, SessionsLost, Refused int64
 	TxBytes, TxUnits                               int64
-	TxKnown                                        bool
+	TxKnown, UnitsKnown                            bool
 }
 
 // Session is one open session of a cell: the operation, the counts and the way to end it.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 	"time"
 
@@ -51,8 +52,20 @@ func runHost(ctx context.Context, o *options, out, errw io.Writer, releaseOK boo
 				o2.Slow = c.Reading
 				o2.Histogram = o.histogram || c.Reading
 				e = runner.Execute(ctx, linkCell(o, sd, c, layer), o2)
+			case "grpc", "connect", "mqtt_plain":
+				if err := checkBaseline(o, c, layer); err != nil {
+					if slices.Contains(o.cases, "all") {
+						continue // "all" lists streams too; a baseline runs the echo cases of it
+					}
+					fmt.Fprintln(errw, errUsage, err)
+					return exitUsage
+				}
+				if !slices.ContainsFunc(doc.Software.Baseline, func(b report.Baseline) bool { return b.Layer == layer }) {
+					doc.Software.Baseline = append(doc.Software.Baseline, baselineInfo(o, layer))
+				}
+				e = runner.Execute(ctx, baselineCell(o, c, layer), opts)
 			default:
-				fmt.Fprintf(errw, "%v: the layer %q is not one this program runs here\n", errUsage, layer)
+				fmt.Fprintf(errw, "%v: the layer %q is not one this program runs\n", errUsage, layer)
 				return exitUsage
 			}
 			doc.Results = append(doc.Results, e)

@@ -84,13 +84,16 @@ func (m *measured) close(e *drivers.End, ended bool) {
 	}
 	m.open = false
 	m.runs++
+	if m.runs == 1 { // the sum is known as far as each session is
+		m.sum.TxKnown, m.sum.UnitsKnown = true, true
+	}
 	now := e.Snap()
 	if ended {
 		now.SessionsLost--
 	}
 	m.sum = drivers.Add(m.sum, runner.Snapshot{Retransmits: now.Retransmits - m.start.Retransmits, WouldBlock: now.WouldBlock - m.start.WouldBlock,
 		SessionsLost: now.SessionsLost - m.start.SessionsLost, Refused: now.Refused - m.start.Refused, TxBytes: now.TxBytes - m.start.TxBytes,
-		TxUnits: now.TxUnits - m.start.TxUnits, TxKnown: now.TxKnown})
+		TxUnits: now.TxUnits - m.start.TxUnits, TxKnown: now.TxKnown, UnitsKnown: now.UnitsKnown})
 	m.calls += cells.Handled.Load() - m.handled0
 }
 
@@ -99,7 +102,9 @@ func (m *measured) entry(tmpl report.Entry) report.Entry {
 	e := tmpl
 	e.Valid, e.Warm, e.Runs, e.CallsTotal, e.AllocMethod = true, true, m.runs, m.calls, "not taken on the device"
 	e.Counters = report.Counters{Retransmits: m.sum.Retransmits, WouldBlock: m.sum.WouldBlock, SessionsLost: m.sum.SessionsLost, Refused: m.sum.Refused}
-	e.TxUnits = &m.sum.TxUnits
+	if m.sum.UnitsKnown {
+		e.TxUnits = &m.sum.TxUnits
+	}
 	if m.sum.TxKnown {
 		e.TxBytes = &m.sum.TxBytes
 	}

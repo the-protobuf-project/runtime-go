@@ -44,7 +44,7 @@ func (e *End) Snap() runner.Snapshot {
 		core.RefusedMalformed, core.RefusedTooLarge, core.RefusedBusy} {
 		s.Refused += int64(c[k])
 	}
-	s.TxUnits = int64(c[core.PacketsOut])
+	s.TxUnits, s.UnitsKnown = int64(c[core.PacketsOut]), true
 	if e.count != nil {
 		s.TxBytes, s.TxUnits, s.TxKnown = e.count.bytes.Load(), e.count.units.Load(), true
 	}
@@ -55,7 +55,7 @@ func (e *End) Snap() runner.Snapshot {
 func Add(a, b runner.Snapshot) runner.Snapshot {
 	return runner.Snapshot{Retransmits: a.Retransmits + b.Retransmits, WouldBlock: a.WouldBlock + b.WouldBlock,
 		SessionsLost: a.SessionsLost + b.SessionsLost, Refused: a.Refused + b.Refused,
-		TxBytes: a.TxBytes + b.TxBytes, TxUnits: a.TxUnits + b.TxUnits, TxKnown: a.TxKnown && b.TxKnown}
+		TxBytes: a.TxBytes + b.TxBytes, TxUnits: a.TxUnits + b.TxUnits, TxKnown: a.TxKnown && b.TxKnown, UnitsKnown: a.UnitsKnown && b.UnitsKnown}
 }
 
 // Close closes the link and then what the end opened around it.

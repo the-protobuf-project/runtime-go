@@ -16,7 +16,7 @@ type accum struct {
 	calls               int64
 	counters            report.Counters
 	txBytes, txUnits    int64
-	txKnown             bool
+	txKnown, unitsKnown bool
 	mallocs, allocBytes uint64
 	slow                []report.SlowCall
 	over                int
@@ -49,7 +49,7 @@ func (a *accum) runs(ctx context.Context, c *Cell, e *report.Entry, o Options, c
 		a.counters.Refused += after.Refused - before.Refused
 		a.txBytes += after.TxBytes - before.TxBytes
 		a.txUnits += after.TxUnits - before.TxUnits
-		a.txKnown = after.TxKnown
+		a.txKnown, a.unitsKnown = after.TxKnown, after.UnitsKnown
 		a.maxSeen = max(a.maxSeen, p.maxSeen)
 		if o.Slow {
 			list, cnt := slowCalls(p, (len(a.rs)-1)*calls)
@@ -69,7 +69,9 @@ func (a *accum) runs(ctx context.Context, c *Cell, e *report.Entry, o Options, c
 func (a *accum) finish(c *Cell, e *report.Entry, o Options, calls int) {
 	e.Runs, e.CallsTotal, e.Counters, e.InFlightSeen = len(a.rs), a.calls, a.counters, a.maxSeen
 	fill(e, c, a.rs)
-	e.TxUnits = &a.txUnits
+	if a.unitsKnown {
+		e.TxUnits = &a.txUnits
+	}
 	if a.txKnown {
 		e.TxBytes = &a.txBytes
 	}

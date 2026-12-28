@@ -30,6 +30,16 @@ type options struct {
 	command                                             string
 }
 
+// baselinesOnly reports whether every layer is a baseline outside Link, which runs in one process.
+func baselinesOnly(layers list) bool {
+	for _, l := range layers {
+		if !isBaseline(l) {
+			return false
+		}
+	}
+	return len(layers) > 0
+}
+
 // defaultSizes is the default list of --sizes.
 var defaultSizes = []int{8, 12, 128, 200, 1024}
 
@@ -98,8 +108,8 @@ func (o *options) check(sizes string) error {
 	switch {
 	case o.role != "host" && o.role != "device" && o.role != "both":
 		return bad("--role is host, device or both")
-	case o.role == "both" && o.transport != "memory" && o.transport != "loopback_h2":
-		return bad("--role both only with --transport memory")
+	case o.role == "both" && o.transport != "memory" && o.transport != "loopback_h2" && !baselinesOnly(o.layers):
+		return bad("--role both only with --transport memory, or with the baseline layers grpc, connect and mqtt_plain")
 	case o.inFlight != 1 && o.inFlight != 8:
 		return bad("--in-flight is 1 or 8")
 	case o.out == "":
