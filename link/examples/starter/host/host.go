@@ -32,6 +32,12 @@ func Banner(local, remote string) string {
 	return fmt.Sprintf("starter_host (Go, runtime-go), UDP %s to %s", local, remote)
 }
 
+// BannerMQTT is the first line of a run over a broker: it names the program, the
+// broker, the topic prefix and the device_id.
+func BannerMQTT(broker, prefix, device string) string {
+	return fmt.Sprintf("starter_host (Go, runtime-go), MQTT %s, prefix %s, device %s", broker, prefix, device)
+}
+
 // TableLine says what the generated table of the host holds; the device prints the
 // same numbers, and a test compares the two lines.
 func TableLine() string {

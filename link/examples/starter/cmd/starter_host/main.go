@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 
@@ -34,6 +35,9 @@ func port(s string) (int, bool) {
 
 // run is the program: the exit code, with the transcript on out and the usage on errw.
 func run(args []string, out, errw io.Writer) int {
+	if len(args) > 0 && strings.HasPrefix(args[0], "-") {
+		return runMQTT(args, out, errw)
+	}
 	local, ok1 := 0, false
 	remote, ok2 := 0, false
 	if len(args) >= 2 {
@@ -41,7 +45,7 @@ func run(args []string, out, errw io.Writer) int {
 		remote, ok2 = port(args[1])
 	}
 	if len(args) < 2 || len(args) > 3 || !ok1 || !ok2 {
-		_, _ = fmt.Fprintln(errw, "usage: starter_host LOCAL_PORT REMOTE_PORT [REMOTE_HOST]")
+		_, _ = fmt.Fprintln(errw, "usage: starter_host LOCAL_PORT REMOTE_PORT [REMOTE_HOST]\n"+mqttUsage)
 		return exitUsage
 	}
 	peer := loopback

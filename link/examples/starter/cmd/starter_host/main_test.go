@@ -9,7 +9,9 @@ import (
 
 // TestUsage: a wrong command line is exit code 2 and a usage line, and nothing on out.
 func TestUsage(t *testing.T) {
-	for _, args := range [][]string{nil, {"4000"}, {"0", "4001"}, {"4000", "x"}, {"4000", "4001", "h", "extra"}, {"70000", "4001"}} {
+	for _, args := range [][]string{nil, {"4000"}, {"0", "4001"}, {"4000", "x"}, {"4000", "4001", "h", "extra"}, {"70000", "4001"},
+		{"-mqtt"}, {"-mqtt", "tcp://127.0.0.1:1"}, {"-mqtt", "tcp://127.0.0.1:1", "-device", "bad id"},
+		{"-mqtt", "tcp://127.0.0.1:1", "-device", "d", "-prefix", "a//b"}, {"-mqtt", "tcp://127.0.0.1:1", "-device", "d", "extra"}} {
 		var out, errw bytes.Buffer
 		if rc := run(args, &out, &errw); rc != exitUsage || out.Len() != 0 || errw.Len() == 0 {
 			t.Errorf("%v: exit %d, out %q, usage %q", args, rc, out.String(), errw.String())
