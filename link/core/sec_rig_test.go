@@ -2,6 +2,8 @@ package core
 
 import (
 	"testing"
+
+	"github.com/the-protobuf-project/runtime-go/link/trace"
 )
 
 // secSide is one side of a protected pair of cores.
@@ -11,6 +13,8 @@ type secSide struct {
 	keys   map[uint8][keyLen]byte
 	crypto *fixedCrypto
 	mtu    int // 0: 244
+	hook   trace.Tracer
+	mask   trace.Mask
 }
 
 var testKey = [keyLen]byte{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31}
@@ -39,6 +43,7 @@ func newSecRig(t *testing.T, a, b secSide) *secRig {
 	for i, s := range []secSide{a, b} {
 		cfg, facts := defaultConfig(), defaultFacts()
 		cfg.StreamWindow = 0
+		cfg.Trace, cfg.TraceMask = s.hook, s.mask
 		if s.mtu != 0 {
 			facts.MTU, cfg.MaxPacket = s.mtu, s.mtu
 		}
