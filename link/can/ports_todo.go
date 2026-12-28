@@ -13,7 +13,3 @@ func openUDP(string) (Port, error) {
 func openSlcan(string, options) (Port, error) {
 	return nil, fmt.Errorf("link/can: slcan: %w", link.ErrUnsupported)
 }
-
-func openSocketCAN(string, options) (Port, error) {
-	return nil, fmt.Errorf("link/can: SocketCAN: %w", link.ErrUnsupported)
-}
