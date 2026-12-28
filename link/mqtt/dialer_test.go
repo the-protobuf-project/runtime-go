@@ -100,7 +100,7 @@ func TestDialerFailures(t *testing.T) {
 		mqtt.WithReconnect(10*time.Millisecond, 20*time.Millisecond), mqtt.WithDialer(func(context.Context) (net.Conn, error) {
 			switch calls.Add(1) {
 			case 1:
-				return nil, nil
+				return nil, nil //nolint:nilnil // the case under test: no connection and no error
 			case 2:
 				a, z := net.Pipe()
 				leftover <- z
