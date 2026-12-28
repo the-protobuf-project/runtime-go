@@ -33,6 +33,7 @@ type options struct {
 	stats     *Stats
 	onNote    func(Note)
 	require   transport.Bits
+	bitRate   int
 }
 
 // WithIDs sets the identifier this node sends on and the one it receives (explicit form,
@@ -86,6 +87,10 @@ func WithStats(s *Stats) Option { return func(o *options) { o.stats = s } }
 // WithOnNote sets a function that is told what happens on the bus (a [Note]). It runs on the goroutine of
 // the binding and must not block.
 func WithOnNote(f func(Note)) Option { return func(o *options) { o.onNote = f } }
+
+// WithBitRate sets the nominal bit rate of the bus in bit/s for a port that sets it: the slcan adapter takes 10000,
+// 20000, 50000, 100000, 125000, 250000, 500000 (the default), 800000 or 1000000. SocketCAN and the other ports leave the rate to the interface.
+func WithBitRate(bps int) Option { return func(o *options) { o.bitRate = bps } }
 
 // WithRequire names the facts the caller requires; this binding is neither Integrity nor Reliable.
 func WithRequire(b transport.Bits) Option { return func(o *options) { o.require = b } }

@@ -9,7 +9,3 @@ import (
 func openUDP(string) (Port, error) {
 	return nil, fmt.Errorf("link/can: udp frames: %w", link.ErrUnsupported)
 }
-
-func openSlcan(string, options) (Port, error) {
-	return nil, fmt.Errorf("link/can: slcan: %w", link.ErrUnsupported)
-}
