@@ -1,0 +1,66 @@
+package can_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"go.uber.org/goleak"
+
+	"github.com/the-protobuf-project/runtime-go/link"
+	"github.com/the-protobuf-project/runtime-go/link/can"
+	"github.com/the-protobuf-project/runtime-go/link/can/sim"
+	"github.com/the-protobuf-project/runtime-go/link/internal/soak"
+)
+
+func TestMain(m *testing.M) { goleak.VerifyTestMain(m) }
+
+var bg = context.Background()
+
+// cfg is the link configuration of the tests: the soak one, with an ack timeout that suits a bus with no time.
+func cfg(opts ...link.Option) link.Config {
+	c := soak.Config()
+	link.WithTimeouts(40*time.Millisecond, 0, 0)(&c)
+	for _, o := range opts {
+		o(&c)
+	}
+	return c
+}
+
+// ends are two links over a bus of immediate mode, with the counters of each.
+type ends struct {
+	a, b   link.Link
+	sa, sb *can.Stats
+	na, nb *sim.Node
+}
+
+// open makes two nodes on the bus with the identifiers 0x100 and 0x101 (or the options given), uses
+// them for two links and waits for the session. extra are the options of both ends.
+func open(t testing.TB, bus *sim.Bus, c link.Config, extra ...can.Option) *ends {
+	t.Helper()
+	e := &ends{sa: &can.Stats{}, sb: &can.Stats{}, na: bus.Node(), nb: bus.Node()}
+	var err error
+	if e.a, err = can.Use(e.na, c, append([]can.Option{can.WithIDs(0x100, 0x101), can.WithStats(e.sa)}, extra...)...); err != nil {
+		t.Fatal(err)
+	}
+	if e.b, err = can.Use(e.nb, c, append([]can.Option{can.WithIDs(0x101, 0x100), can.WithStats(e.sb)}, extra...)...); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = e.a.Close(); _ = e.b.Close() })
+	ctx, cancel := context.WithTimeout(bg, 20*time.Second)
+	defer cancel()
+	for _, l := range []link.Link{e.a, e.b} {
+		if err := l.WaitOpen(ctx); err != nil {
+			t.Fatalf("the session did not open: %v", err)
+		}
+	}
+	return e
+}
+
+// soakRun runs the soak workload between two open links: publishes, calls and the three stream shapes.
+func soakRun(t testing.TB, a, b link.Link) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(bg, 120*time.Second)
+	defer cancel()
+	t.Logf("soak: %s", soak.Run(ctx, t, a, b, soak.Small()))
+}
