@@ -11,7 +11,7 @@ const (
 	EventUp EventKind = iota + 1
 	// EventDown: the connection ended; Code is the DISCONNECT reason code when the broker sent one.
 	EventDown
-	// EventRefused: an attempt failed before transport up; Code is the CONNACK, SUBACK or DISCONNECT reason code, and Err says more.
+	// EventRefused: an attempt failed before transport up; Code is the CONNACK, SUBACK or DISCONNECT reason code (0x82 for a Receive Maximum of 0, 0xA2 for a host with no list and no wildcard, 0x95 for a unit size below 20), and Err says more.
 	EventRefused
 	// EventPubackRejected: a PUBACK with a reason code of 0x80 or more; the unit is lost and Link repairs it.
 	EventPubackRejected

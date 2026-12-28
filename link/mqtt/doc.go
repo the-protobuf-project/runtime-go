@@ -43,6 +43,16 @@
 // ([EventTakenOver]) and stays down. A PUBACK of 0x80 or more is reported
 // ([EventPubackRejected]) and counted ([Stats]); it is not a down.
 //
+// # Refused attempts
+//
+// An attempt that fails before transport up is told as [EventRefused] with a
+// reason code. A Receive Maximum of 0 in the CONNACK: DISCONNECT 0x82, code 0x82.
+// A host with no list of devices and a CONNACK without the wildcard: no SUBSCRIBE,
+// DISCONNECT 0x00, code 0xA2. A unit size below 20 (the Maximum Packet Size of the
+// broker leaves no room): DISCONNECT 0x00, code 0x95. A refused subscription: the
+// code of the SUBACK. A PUBLISH with no payload is delivered to Link as a unit of
+// zero length (Link drops it as EMPTY_FRAME), acknowledged, and never ends the connection.
+//
 // # Host
 //
 // A host has one connection and one link for each device_id. It subscribes to the

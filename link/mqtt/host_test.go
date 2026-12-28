@@ -53,7 +53,7 @@ func TestHostWithoutTheWildcard(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer h0.Close()
-	eventually(t, "the refusal of the wildcard", func() bool { return bare.ev.count(mqtt.EventRefused, -1) >= 1 })
+	eventually(t, "the refusal of the wildcard, 0xA2", func() bool { return bare.ev.count(mqtt.EventRefused, 0xA2) >= 1 })
 	if bare.stats.Ups.Load() != 0 {
 		t.Fatal("a host with no wildcard and no list came up")
 	}

@@ -17,6 +17,8 @@ const (
 	reasonNormal       = 0x00
 	reasonProtocol     = 0x82
 	reasonTakenOver    = 0x8E
+	reasonTooLarge     = 0x95 // told for a U below 20, the DISCONNECT has 0x00
+	reasonNoWildcard   = 0xA2 // told for a CONNACK without the wildcard, the DISCONNECT has 0x00
 	reasonRefusedMin   = 0x80
 	grantedQoS1        = 0x01
 	noReason           = -1

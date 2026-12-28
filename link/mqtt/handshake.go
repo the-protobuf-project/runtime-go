@@ -15,8 +15,10 @@ import (
 
 // connect makes one connection that reaches transport up, or returns why not.
 // It follows the order of spec.md 4.7 Transport up: CONNACK success, Receive
-// Maximum not 0 (else DISCONNECT 0x82 and no SUBSCRIBE), QoS 1 available, every
-// SUBACK 0x01, U of at least 20.
+// Maximum not 0 (else DISCONNECT 0x82 and no SUBSCRIBE), QoS 1 available, the
+// wildcard allowed for a host with no list (else DISCONNECT 0x00, no SUBSCRIBE,
+// the application is told 0xA2), every SUBACK 0x01, U of at least 20 (else
+// DISCONNECT 0x00, the application is told 0x95).
 func (h *hub) connect(ctx context.Context) (*conn, error) {
 	nc, err := h.dialAny(ctx)
 	if err != nil {
@@ -65,8 +67,9 @@ func (h *hub) refused(ca *paho.Connack, err error) error {
 
 // check applies the rules of transport up to a connection that has a CONNACK.
 func (c *conn) check(ctx context.Context, ca *paho.Connack) error {
-	rm, qos, mps := Absent, byte(maxQoSOfTheBinding), Absent
+	rm, qos, mps, wild := Absent, byte(maxQoSOfTheBinding), Absent, true
 	if p := ca.Properties; p != nil {
+		wild = p.WildcardSubAvailable
 		if p.ReceiveMaximum != nil {
 			rm = int(*p.ReceiveMaximum)
 		}
@@ -85,12 +88,19 @@ func (c *conn) check(ctx context.Context, ca *paho.Connack) error {
 	if qos < maxQoSOfTheBinding {
 		return c.h.refusedWith(0, fmt.Errorf("link/mqtt: the broker has no QoS 1 (Maximum QoS %d)", qos))
 	}
+	if !wild && !c.h.device && len(c.h.o.devices) == 0 { // a host with no list needs the wildcard: no SUBSCRIBE
+		return c.h.refusedWith(reasonNoWildcard, errors.New("link/mqtt: the broker has no wildcard subscription and no devices are listed"))
+	}
 	if serr := c.subscribe(ctx); serr != nil {
 		return serr
 	}
 	u, err := UnitSize(c.h.o.unitSize, mps, c.h.topicLen(), 1)
 	if err != nil {
-		return c.h.refusedWith(0, err)
+		code := byte(0)
+		if errors.Is(err, ErrUnitTooSmall) {
+			code = reasonTooLarge
+		}
+		return c.h.refusedWith(code, err)
 	}
 	c.unit, c.sem = u, make(chan struct{}, min(n, c.h.o.inflight))
 	return nil
