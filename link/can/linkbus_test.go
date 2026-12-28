@@ -42,8 +42,8 @@ func TestBusOffIsTransportDownAndRecoveryIsANewSession(t *testing.T) {
 // Two links on one bus: each pair has identifiers of its own, 11 bits and 29 bits, and the frames of one never reach the other.
 func TestTwoLinksOnOneBus(t *testing.T) {
 	bus := sim.NewBus(500000, sim.WithImmediate(), sim.WithRecording())
-	first := open(t, bus, cfg())
-	second := openAt(t, bus, cfg(), 0x1000, 0x1001, can.WithExtended())
+	first := open(t, bus, cfg(), roomy)
+	second := openAt(t, bus, cfg(), 0x1000, 0x1001, can.WithExtended(), roomy)
 	var wg sync.WaitGroup
 	for _, e := range []*ends{first, second} {
 		wg.Add(1)

@@ -38,6 +38,8 @@ func TestOutOfRangeSettingsAreRefused(t *testing.T) {
 		"max_packet 19":             {ids, can.WithMaxPacket(19)},
 		"max_packet 65532":          {ids, can.WithMaxPacket(65532)},
 		"hand-over 0":               {ids, can.WithHandOver(0)},
+		"hand-over -1":              {ids, can.WithHandOver(-1)},
+		"hand-over 65":              {ids, can.WithHandOver(65)},
 		"recovery wait 500 ms":      {ids, can.WithRecovery(500*time.Millisecond, time.Minute)},
 		"recovery longest below":    {ids, can.WithRecovery(2*time.Second, time.Second)},
 	} {
@@ -63,6 +65,7 @@ func TestSettingsAtTheEdgesAreTakenAndTheFactsAreRefusedByName(t *testing.T) {
 		{can.WithUnitSize(65535), can.WithBlockSize(0), can.WithSTmin(0), can.WithMaxPacket(65531)},
 		{can.WithFD(false), can.WithTXDL(8)},
 		{can.WithFD(true), can.WithTXDL(64), can.WithHandOver(64)},
+		{can.WithHandOver(1)},
 		{can.WithRecovery(time.Second, time.Second)},
 	} {
 		n := sim.NewBus(500000, sim.WithImmediate()).Node()

@@ -43,7 +43,7 @@ func TestDroppedFlowControlEndsByNBsAndLinkRepairs(t *testing.T) {
 // lossy runs 2,000 acknowledged messages over a bus that loses 1 percent of the frames: each arrives once, in order.
 func lossy(t *testing.T, name string, opts ...can.Option) {
 	bus := sim.NewBus(500000, sim.WithImmediate())
-	e := open(t, bus, cfg(), opts...)
+	e := open(t, bus, cfg(), append([]can.Option{roomy}, opts...)...)
 	bus.LoseRate(10, 99)
 	start := time.Now()
 	publishAll(t, e.a, e.b, 2000, func(i int) int { return 12 + i%20 })

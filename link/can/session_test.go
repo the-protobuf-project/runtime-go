@@ -16,19 +16,19 @@ func noFault(t *testing.T, name string, s *can.Stats) {
 }
 
 func TestSessionOverClassicFrames(t *testing.T) {
-	e := open(t, sim.NewBus(500000, sim.WithImmediate()), cfg())
+	e := open(t, sim.NewBus(500000, sim.WithImmediate()), cfg(), roomy)
 	soakRun(t, e.a, e.b)
 	noFault(t, "a", e.sa)
 	noFault(t, "b", e.sb)
 }
 
 func TestSessionOverExtendedIdentifiers(t *testing.T) {
-	e := open(t, sim.NewBus(500000, sim.WithImmediate()), cfg(), can.WithExtended(), can.WithUnitSize(100))
+	e := open(t, sim.NewBus(500000, sim.WithImmediate()), cfg(), can.WithExtended(), can.WithUnitSize(100), roomy)
 	soakRun(t, e.a, e.b)
 }
 
 func TestSessionOverCANFD(t *testing.T) {
-	e := open(t, sim.NewBus(500000, sim.WithImmediate()), cfg(), can.WithFD(true))
+	e := open(t, sim.NewBus(500000, sim.WithImmediate()), cfg(), can.WithFD(true), roomy)
 	soakRun(t, e.a, e.b)
 	noFault(t, "a", e.sa)
 }

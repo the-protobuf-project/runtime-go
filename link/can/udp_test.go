@@ -95,7 +95,7 @@ func TestUDPFrameBytesAndWhatIsDropped(t *testing.T) {
 
 // Two links over two UDP ports named as Connect takes them, classic and FD: the soak workload.
 func TestSessionOverUDPFrames(t *testing.T) {
-	for _, opts := range [][]can.Option{nil, {can.WithFD(true)}, {can.WithFD(false), can.WithUnitSize(1000)}} {
+	for _, opts := range [][]can.Option{{roomy}, {roomy, can.WithFD(true)}, {roomy, can.WithFD(false), can.WithUnitSize(1000)}} {
 		la, pa := freeUDP(t)
 		var sa, sb can.Stats
 		a, err := can.Connect(bg, fmt.Sprintf("udp:%s,%s", la, pa), cfg(), append([]can.Option{can.WithIDs(0x100, 0x101), can.WithStats(&sa)}, opts...)...)

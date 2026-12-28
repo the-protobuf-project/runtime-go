@@ -17,6 +17,18 @@ type vnode struct {
 	notes []can.Note
 	at    []uint64 // the times of the notes
 	now   uint64
+	keep  bool // Link does not take units: they wait in the driver until take
+}
+
+// take lets Link take the unit at the head of the hand-over, as the transport does when its channel is read.
+func (v *vnode) take() bool {
+	n, ok := v.d.Peek()
+	if !ok || n.Kind != can.NoticeUnit {
+		return false
+	}
+	v.units = append(v.units, n.Unit)
+	v.d.Pop()
+	return true
 }
 
 // Pass runs the driver and takes what it has for Link, as the transport does.
@@ -28,7 +40,7 @@ func (v *vnode) Pass(now uint64) {
 	}
 	for {
 		n, ok := v.d.Peek()
-		if !ok {
+		if !ok || (v.keep && n.Kind == can.NoticeUnit) {
 			return
 		}
 		switch n.Kind {

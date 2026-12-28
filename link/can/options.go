@@ -68,8 +68,10 @@ func WithBlockSize(bs int) Option { return func(o *options) { o.bs = bs } }
 // WithSTmin sets STmin in whole milliseconds, 0 to 127, announced in every FC of this node as a receiver.
 func WithSTmin(ms int) Option { return func(o *options) { o.stmin = ms } }
 
-// WithHandOver sets how many complete units wait for Link, 1 to 64 (default 4): 4.8 asks for room for at least one.
-// A unit that completes when the hand-over is full is dropped, and a first frame that finds it full is answered OVFLW.
+// WithHandOver sets H of spec.md 4.8: how many complete units wait for Link, 1 to 64 (default 1, a value out of
+// range is [link.ErrInvalidArgument]). A unit counts from when it is complete until Link has taken it from the
+// events of the transport; one that completes when H wait is dropped (CAN_RX_FULL), and a first frame that finds H
+// waiting is answered OVFLW, so that the sender's transfer ends and Link repairs the unit.
 func WithHandOver(n int) Option { return func(o *options) { o.handOver = n } }
 
 // WithRecovery sets the shortest and the longest wait before the binding asks a port to leave bus-off; the
@@ -102,7 +104,7 @@ func facts(unit int) transport.Facts {
 
 // collect applies the options, fills the defaults and checks every range of spec.md 4.8.
 func collect(opts []Option) (options, error) {
-	o := options{unit: DefaultUnit, handOver: 4, minWait: time.Second, maxWait: time.Minute}
+	o := options{unit: DefaultUnit, handOver: 1, minWait: time.Second, maxWait: time.Minute}
 	for _, f := range opts {
 		f(&o)
 	}
