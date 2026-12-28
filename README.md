@@ -77,6 +77,7 @@ comes with them. The summaries are the packages' own docs, collected by
 | [`grpc`](grpc) | Serves one service over gRPC, a REST gateway, MCP and A2A from a single server. |
 | [`interfaces`](interfaces) | The generic gRPC layer between a protorm-generated service and a store.Driver. |
 | [`link`](link) | The Go runtime of Link, a small message link between a device and anything else. |
+| [`link/mqtt/internal/broker`](link/mqtt/internal/broker) | A small MQTT 5 broker for the tests of link/mqtt and of the starter over MQTT. |
 | [`network`](network) | Provides GraphQL, HTTP and WebSocket clients behind one factory. |
 | [`observability`](observability) | Wires runtime-go modules to the telemetry-go SDK. |
 | [`rfc`](rfc) | Converts between the wire formats the IETF specified for contacts and calendars and the protobuf schemas that model them. |
@@ -389,7 +390,7 @@ book, err := svc.Get(ctx, "Book", "books/dune") // ErrNotFound -> codes.NotFound
 </details>
 
 <details>
-<summary><b>link</b> (17 packages)</summary>
+<summary><b>link</b> (21 packages)</summary>
 
 **Install**
 
@@ -416,9 +417,12 @@ got, err := link.Call[[]byte, []byte](ctx, l, interval, []byte("2000"))
 | --- | --- |
 | [`link`](link) | The Go runtime of Link, a small message link between a device and anything else: packets HELLO, DATA, ACK and SEALED, channels, acknowledged and best-effort messages, calls with deadlines and cancel, and streaming with credit. |
 | [`link/bluetooth`](link/bluetooth) | The Link transport over Bluetooth Low Energy, with this side as the central (spec.md section 4.6): it scans for the Link service, connects, discovers the two characteristics, subscribes, and writes one packet per write. |
-| [`link/can`](link/can) | The Link transport over a CAN bus: SocketCAN on Linux and a USB adapter on macOS. |
+| [`link/can`](link/can) | The Link transport over a CAN bus (spec.md section 4.8, api.md section 7.4): one link between two nodes of one bus, one unit for each ISO-TP message, classic CAN or CAN FD frames, with Link's own ISO-TP engine (isotp) over a frame port (Port). |
+| [`link/can/isotp`](link/can/isotp) | The ISO-TP engine of the CAN binding of Link (spec.md section 4.8): Link's own, with no goroutine, no clock of its own and no port. |
+| [`link/can/sim`](link/can/sim) | The simulated CAN bus of the tests of Link (api.md section 7.4): a bus of nodes, each a can.Port, with the arbitration of the identifiers, the bits of every frame counted, the ACK slot, error counts and the four states, bus-off and its recovery, receive queues that overrun, and faults: loss, corruption that the frame CRC does not see, and an old frame delivered late. |
 | [`link/codec/protobuf`](link/codec/protobuf) | The Link codec for Protocol Buffers messages: codec id 1 of spec.md section 9.1, over google.golang.org/protobuf. |
 | [`link/core`](link/core) | The Link state machine and nothing else. |
+| [`link/crypto`](link/crypto) | The provider of the primitives that Link's protected sessions need (spec.md section 10.1), written over the standard library (crypto/ecdh, crypto/sha256, crypto/hmac, crypto/subtle, crypto/rand) and golang.org/x/crypto/chacha20poly1305. |
 | [`link/examples/starter`](link/examples/starter) | The starter of Link in Go: the Thermometer service of examples/starter of the link repository, with a host and a device. |
 | [`link/examples/starter/device`](link/examples/starter/device) | A device of the starter written against the generated code of the role device: a ring of the last 60 readings, a reading published every interval, ConfigureReporting and ReplayReadings. |
 | [`link/examples/starter/generated/device/acme/thermo/v1/link`](link/examples/starter/generated/device/acme/thermo/v1/link) | The service code that protoc-gen-link writes for the target go, the api service and the role device, for acme.thermo.v1.Thermometer: the service object, its members and the ids, channels and deadlines of the table. |
@@ -427,6 +431,7 @@ got, err := link.Call[[]byte, []byte](ctx, l, interval, []byte("2000"))
 | [`link/examples/starter/generated/host/link`](link/examples/starter/generated/host/link) | The table unit that protoc-gen-link writes for the target go and the role host: the numbers of the whole link (names, digests, channels, the largest payload), Config and Check. |
 | [`link/examples/starter/host`](link/examples/starter/host) | The host of the starter: it runs eight phases against any device that serves the Thermometer service of examples/starter, and says what it sees in lines that begin with "host: ", the same lines as the C host of runtime-cpp and, for the phases they share, the Kotlin host of runtime-kotlin. |
 | [`link/memory`](link/memory) | The Link transport over two ends of a wire in one process: the test pair of spec.md section 4.5, and the way to run two links against each other without a socket. |
+| [`link/mqtt`](link/mqtt) | The Link transport over MQTT 5 through a broker (spec.md section 4.7, api.md section 7.3): one PUBLISH for each unit, QoS 1, a device topic pair prefix/device_id/from-device and prefix/device_id/to-device. |
 | [`link/serial`](link/serial) | The Link transport over a serial line: a UART, a USB CDC device or a pty, on macOS and Linux (spec.md section 4.5). |
 | [`link/transport`](link/transport) | Defines what Link needs of everything under it: BLE GATT, a serial port, UDP, CAN, a test pair. |
 | [`link/udp`](link/udp) | The Link transport over UDP datagrams: one packet per datagram, a CRC trailer added by Link, progress ACKs and a unit of 24 to 1400 bytes (spec.md section 4.5). |
@@ -436,6 +441,22 @@ Examples and tools:
 
 - [`link/cmd/linkpeer`](link/cmd/linkpeer): The Go peer of the Link interop test.
 - [`link/examples/starter/cmd/starter_host`](link/examples/starter/cmd/starter_host): The host of the starter over UDP: it talks to the device of examples/starter (the C device or the C++ device of runtime-cpp, a Go device, an ESP32-S3) and runs the eight phases of package host.
+
+</details>
+
+<details>
+<summary><b>link/mqtt/internal/broker</b> (0 packages)</summary>
+
+**Install**
+
+```sh
+go get example.test/linkmqttbroker
+```
+
+
+Examples and tools:
+
+- [`link/mqtt/internal/broker`](link/mqtt/internal/broker): A small MQTT 5 broker for the tests of link/mqtt and of the starter over MQTT: one process on 127.0.0.1 built from mochi-mqtt, with switches for what a test needs from a broker that a real one does not do on request (a small Maximum Packet Size, a Receive Maximum, a refused subscription, a rejected PUBLISH, a PUBLISH that is taken and not delivered or delivered twice).
 
 </details>
 

@@ -1,8 +1,3 @@
-// Command broker is a small MQTT 5 broker for the tests of link/mqtt: one
-// process on 127.0.0.1 built from mochi-mqtt, with switches for what a test needs
-// from a broker that a real one does not do on request (a small Maximum Packet
-// Size, a Receive Maximum, a refused subscription, a rejected PUBLISH, a PUBLISH
-// that is taken and not delivered or delivered twice).
 package main
 
 import (
