@@ -123,7 +123,7 @@ To use another wire, change the `Connect` line. The complete app and the device 
 | [Calls and streams](https://github.com/the-protobuf-project/link/blob/main/docs/guides/calls.md) | Publish, call, stream, reconnect |
 | [ESP32-S3](https://github.com/the-protobuf-project/link/blob/main/docs/guides/esp32.md) | Put the device on a board |
 | [Encryption](https://github.com/the-protobuf-project/link/blob/main/docs/guides/encryption.md) | Protect a link with a shared key |
-| [Firmware updates](https://github.com/the-protobuf-project/link/blob/main/docs/guides/updates.md) | Not in Go |
+| [Firmware updates](https://github.com/the-protobuf-project/link/blob/main/docs/guides/updates.md) | Send new firmware to a device |
 | [Tracing](https://github.com/the-protobuf-project/link/blob/main/docs/guides/tracing.md) | See where the time of a call goes |
 | [Troubleshooting](https://github.com/the-protobuf-project/link/blob/main/docs/guides/troubleshooting.md) | Common errors and their fixes |
 
