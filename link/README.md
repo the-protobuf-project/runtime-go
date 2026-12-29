@@ -110,7 +110,7 @@ To use another wire, change the `Connect` line. The complete app and the device 
 | CAN | `can.Connect` ([more](can/README.md)) | Simulated: no bus yet |
 | Memory | `memory.Connect` | A computer |
 
-`Connect` opens the wire and owns it. `Use` takes one you already hold and never closes it. Bluetooth is not built in Go.
+`Connect` opens the wire and owns it. `Use` takes one you already hold and never closes it. Bluetooth works over a client that your program brings ([`bluetooth`](bluetooth/doc.go)): no Bluetooth stack is built in, and it has not run on a radio.
 
 ## Guides
 

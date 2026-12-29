@@ -1,13 +1,15 @@
 // Package bluetooth is the Link transport over Bluetooth Low Energy, with this
-// side as the central (spec.md section 4.6): it scans for the Link service, connects,
-// discovers the two characteristics, subscribes, and writes one packet per write.
+// side as the central (spec.md section 4.6): it subscribes to one characteristic,
+// writes one packet per write to the other, and reports the unit size of the connection.
 //
-// The binding has no code of its own beyond the GATT profile: the BLE stack is
-// CoreBluetooth on macOS and BlueZ over D-Bus on Linux. The stack library is the
-// one dependency of this transport, so it lives in its own folder and, once it
-// is chosen, in its own module with the same import path; a program that does
-// not import this package never builds it. Use takes any [Client], so a program
-// that already holds a connection, or a test, does not need the library.
+// The package has no Bluetooth stack of its own. The program brings one as a [Client], a
+// small interface over a connection whose Link service is discovered, and either lends it:
 //
-//	l, err := bluetooth.Connect(ctx, "thermo-1", cfg)
+//	l, err := bluetooth.Use(client, cfg)
+//
+// or gives Connect a function that scans and connects, and Link then owns the connection:
+//
+//	l, err := bluetooth.Connect(ctx, "thermo-1", cfg, bluetooth.WithDialer(dial))
+//
+// It is tested with a client in memory. It has not run on a radio.
 package bluetooth

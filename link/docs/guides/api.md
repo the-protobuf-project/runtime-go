@@ -10,7 +10,7 @@ Import path: `github.com/the-protobuf-project/runtime-go/link`, then:
 | --- | --- |
 | `link` | The link: `Topic`, `Method`, `Publish`, `Subscribe`, `Serve`, `Call`, the streams, `Config` |
 | `link/udp`, `link/serial`, `link/mqtt`, `link/can`, `link/memory` | The wires |
-| `link/bluetooth` | A skeleton: no Bluetooth yet |
+| `link/bluetooth` | Bluetooth over a client that your program brings; no Bluetooth stack is built in |
 | `link/codec/protobuf` | The codec of generated code |
 | `link/crypto` | The crypto of [encryption](https://github.com/the-protobuf-project/link/blob/main/docs/guides/encryption.md) |
 | `link/trace` | The recorder and the join of [tracing](https://github.com/the-protobuf-project/link/blob/main/docs/guides/tracing.md) |
