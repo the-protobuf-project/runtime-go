@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -162,6 +163,11 @@ func overMQTT(t *testing.T, extra []string, pass string, check func(*testing.T, 
 		t.Fatalf("the tables differ: host %q, device lines\n%s", table, d.text())
 	}
 	check(t, h, d)
+	if runtime.GOOS == "windows" { // it has no signal that one program can send to another: the device ends without its last line
+		_ = d.cmd.Process.Kill()
+		<-d.done
+		return
+	}
 	_ = d.cmd.Process.Signal(syscall.SIGTERM)
 	d.waitFor(t, "device: stopped", 10*time.Second)
 	<-d.done

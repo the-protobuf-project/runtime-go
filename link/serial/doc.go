@@ -49,5 +49,5 @@
 // alone, with overlapped calls, and DTR and RTS are on. Use takes a file whose handle was
 // opened with FILE_FLAG_OVERLAPPED and refuses another, because a read that waits on it
 // would hold back every write; os.OpenFile does not open one like that. The Windows code
-// is compiled and has tests over a named pipe; it has not run with a real port.
+// is tested over a named pipe; it has not run with a real port.
 package serial
