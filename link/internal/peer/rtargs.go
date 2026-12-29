@@ -9,7 +9,7 @@ import (
 // rtConfig is the command line of the real-time profile (interop.md section 6.1).
 type rtConfig struct {
 	local, remote int
-	can           bool // --can-udp: the units cross as CAN frames, one in each datagram (interop.md is silent: docs/design-can.md)
+	can           bool // --can-udp: the units cross as CAN frames, one in each datagram (interop.md is silent)
 	fd            bool // --fd with --can-udp: CAN FD frames with the bit rate switch
 }
 

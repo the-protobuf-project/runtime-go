@@ -78,9 +78,8 @@ func TestHandOverHoldsHUnits(t *testing.T) {
 }
 
 // With Link taking each unit at once, as the call into the receive entry point does in the C driver, a link that
-// both ends fill with units of 100 bytes for 2 s of bus time loses none at H of 1 (the numbers in
-// docs/design-can.md come from the Go transport, whose hand-over is a channel to another goroutine, and
-// are why its default is 4).
+// both ends fill with units of 100 bytes for 2 s of bus time loses none at H of 1. The Go
+// transport hands over through a channel to another goroutine, which is why its default is 4.
 func TestHandOverOfOneIsEnoughWhenLinkTakesAtOnce(t *testing.T) {
 	r := newVRig(t)
 	a, b := r.pair(can.WithHandOver(1))

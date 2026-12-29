@@ -2,7 +2,7 @@ package can
 
 import "errors"
 
-// The datagram of the UDP frame port, one CAN frame each (docs/design-can.md): bytes 0 to 3 the identifier as a big-endian
+// The datagram of the UDP frame port, one CAN frame each: bytes 0 to 3 the identifier as a big-endian
 // u32; byte 4 the flags (bit 0 EXT, bit 1 FD, bit 2 BRS, only with FD, bits 3 to 7 zero); byte 5 the data length n; then n bytes of data.
 const (
 	udpHeader = 6

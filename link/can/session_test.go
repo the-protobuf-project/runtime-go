@@ -16,8 +16,7 @@ func noFault(t *testing.T, name string, s *can.Stats) {
 }
 
 func TestSessionOverClassicFrames(t *testing.T) {
-	e := open(t, sim.NewBus(500000, sim.WithImmediate()), cfg(), can.WithHandOver(1)) // the one soak test that asks for H of 1: it is slower, with most units repaired (docs/design-can.md)
-	soakRun(t, e.a, e.b)
+	e := open(t, sim.NewBus(500000, sim.WithImmediate()), cfg(), can.WithHandOver(1)) // the one soak test that asks for H of 1: it is slower, with most units repaired	soakRun(t, e.a, e.b)
 	noFault(t, "a", e.sa)
 	noFault(t, "b", e.sb)
 }
