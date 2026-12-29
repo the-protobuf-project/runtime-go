@@ -89,7 +89,7 @@ func (p *proc) text() string {
 // build compiles a program of a module into dir, with the toolchain of the test and no network.
 func build(t *testing.T, dir, out, pkg, module string) string {
 	t.Helper()
-	exe := filepath.Join(dir, out)
+	exe := filepath.Join(dir, out+".exe") // Windows starts no program without it; elsewhere it is a name like another
 	cmd := exec.CommandContext(context.Background(), "go", "build", "-o", exe, pkg)
 	cmd.Dir = module
 	cmd.Env = append(os.Environ(), "GOWORK=off", "GOPROXY=off", "GOFLAGS=-mod=mod")

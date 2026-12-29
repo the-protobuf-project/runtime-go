@@ -39,7 +39,7 @@ func brokerBinary(t *testing.T) string {
 			return
 		}
 		buildDir = dir
-		cmd := exec.CommandContext(bg, "go", "build", "-o", filepath.Join(dir, "broker"), ".")
+		cmd := exec.CommandContext(bg, "go", "build", "-o", filepath.Join(dir, "broker.exe"), ".")
 		cmd.Dir = "internal/broker"
 		cmd.Env = append(os.Environ(), "GOWORK=off", "GOPROXY=off", "GOFLAGS=-mod=mod")
 		if out, err := cmd.CombinedOutput(); err != nil {
@@ -49,7 +49,7 @@ func brokerBinary(t *testing.T) string {
 	if buildErr != "" {
 		t.Fatalf("building the broker: %s", buildErr)
 	}
-	return filepath.Join(buildDir, "broker")
+	return filepath.Join(buildDir, "broker.exe")
 }
 
 // broker is one running broker process.

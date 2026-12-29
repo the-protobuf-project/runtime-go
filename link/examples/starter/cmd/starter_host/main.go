@@ -9,7 +9,6 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"github.com/the-protobuf-project/runtime-go/link/examples/starter/host"
@@ -71,7 +70,7 @@ func run(args []string, out, errw io.Writer) int {
 	l, err := udp.Connect(ctx, address, host.Config(), udp.WithLocal(bind), udp.WithMTU(unit))
 	if err != nil {
 		_, _ = fmt.Fprintf(out, "host: cannot open the socket on %s: %v\n", bind, err)
-		if errors.Is(err, syscall.EADDRINUSE) {
+		if errors.Is(err, addrInUse) {
 			return exitPort
 		}
 		return exitFailed

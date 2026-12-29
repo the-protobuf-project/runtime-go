@@ -2,10 +2,10 @@ package cells
 
 import (
 	"runtime"
-	"time"
 
 	benchv1 "example.test/gen/tpp/bench/v1"
 	"github.com/the-protobuf-project/runtime-go/link/codec/protobuf"
+	"github.com/the-protobuf-project/runtime-go/link/examples/bench/clock"
 	"github.com/the-protobuf-project/runtime-go/link/examples/bench/report"
 	"github.com/the-protobuf-project/runtime-go/link/examples/bench/stats"
 	"google.golang.org/protobuf/proto"
@@ -50,11 +50,11 @@ func operations(c Case, generated bool) (enc, dec func(), size int) {
 func batchP50(op func()) float64 {
 	out := make([]float64, batches)
 	for i := range out {
-		t0 := time.Now()
+		t0 := clock.Now()
 		for j := 0; j < batchOps; j++ {
 			op()
 		}
-		out[i] = float64(time.Since(t0).Nanoseconds()) / batchOps
+		out[i] = float64(t0.Since().Nanoseconds()) / batchOps
 	}
 	return stats.Percentile(stats.Sorted(out), 0.5)
 }

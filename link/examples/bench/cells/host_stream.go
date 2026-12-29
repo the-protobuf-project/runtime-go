@@ -9,6 +9,7 @@ import (
 
 	benchv1 "example.test/gen/tpp/bench/v1"
 	"github.com/the-protobuf-project/runtime-go/link"
+	"github.com/the-protobuf-project/runtime-go/link/examples/bench/clock"
 	host "github.com/the-protobuf-project/runtime-go/link/examples/bench/generated/host/tpp/bench/v1/link"
 	"google.golang.org/protobuf/proto"
 )
@@ -18,7 +19,7 @@ import (
 func FeedGen(l link.Link, n int) func(context.Context) (time.Duration, error) {
 	svc := host.UseBench(l)
 	return func(ctx context.Context) (time.Duration, error) {
-		t0 := time.Now()
+		t0 := clock.Now()
 		st, err := svc.FeedItems.Call(ctx, &benchv1.FeedItemsRequest{Count: Items, DataLen: int32(n)})
 		if err != nil {
 			return noTime, err
@@ -31,7 +32,7 @@ func FeedGen(l link.Link, n int) func(context.Context) (time.Duration, error) {
 				return noTime, fmt.Errorf("item %d: %w", i, err)
 			}
 			if i == 0 {
-				first = time.Since(t0)
+				first = t0.Since()
 			}
 			if r.GetSeq() != int32(i) || len(r.GetData()) != n {
 				return noTime, fmt.Errorf("item %d: %w", i, ErrReply)
@@ -51,7 +52,7 @@ func FeedRaw(l link.Link, n int) func(context.Context) (time.Duration, error) {
 		panic(err)
 	}
 	return func(ctx context.Context) (time.Duration, error) {
-		t0 := time.Now()
+		t0 := clock.Now()
 		st, err := l.OpenStream(ctx, feedMethod, req)
 		if err != nil {
 			return noTime, err
@@ -64,7 +65,7 @@ func FeedRaw(l link.Link, n int) func(context.Context) (time.Duration, error) {
 				return noTime, fmt.Errorf("item %d: %w", i, err)
 			}
 			if i == 0 {
-				first = time.Since(t0)
+				first = t0.Since()
 			}
 			if seq, dl, err := ParseItem(b); err != nil || seq != int32(i) || dl != n {
 				return noTime, fmt.Errorf("item %d: %w", i, ErrReply)

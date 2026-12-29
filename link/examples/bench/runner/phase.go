@@ -5,6 +5,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/the-protobuf-project/runtime-go/link/examples/bench/clock"
 )
 
 // phase is what one stretch of calls left behind.
@@ -26,7 +28,7 @@ func runPhase(ctx context.Context, op Op, calls, inFlight int) phase {
 	var next, open, seen atomic.Int64
 	var once sync.Once
 	var wg sync.WaitGroup
-	base := time.Now()
+	base := clock.Now()
 	for w := 0; w < inFlight; w++ {
 		wg.Add(1)
 		go func() {
@@ -39,9 +41,9 @@ func runPhase(ctx context.Context, op Op, calls, inFlight int) phase {
 				n := open.Add(1)
 				for m := seen.Load(); n > m && !seen.CompareAndSwap(m, n); m = seen.Load() {
 				}
-				t0 := time.Now()
+				t0 := clock.Now()
 				first, err := op(ctx)
-				d := time.Since(t0)
+				d := t0.Since()
 				open.Add(-1)
 				p.durs[i], p.starts[i], p.firsts[i] = d, t0.Sub(base), first
 				if err != nil {
@@ -52,7 +54,7 @@ func runPhase(ctx context.Context, op Op, calls, inFlight int) phase {
 		}()
 	}
 	wg.Wait()
-	p.wall = time.Since(base)
+	p.wall = base.Since()
 	p.maxSeen = int(seen.Load())
 	return p
 }

@@ -40,6 +40,15 @@ jobs:
           go-version: "1.26"
           cache-dependency-path: link/**/go.sum
 
+      # The MQTT tests build the broker, a module of its own, with no network.
+      - name: Get the modules that tests build
+        env:
+          GOWORK: "off"
+        run: |
+          for module in link/mqtt/internal/broker link/examples; do
+            (cd "$module" && go mod download)
+          done
+
       - name: Vet and test
         run: |
           for module in link link/telemetry link/examples; do
