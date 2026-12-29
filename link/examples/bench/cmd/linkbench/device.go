@@ -6,12 +6,9 @@ import (
 	"io"
 	"time"
 
-	"github.com/the-protobuf-project/runtime-go/link"
-	"github.com/the-protobuf-project/runtime-go/link/core"
 	"github.com/the-protobuf-project/runtime-go/link/examples/bench/cells"
 	"github.com/the-protobuf-project/runtime-go/link/examples/bench/drivers"
 	"github.com/the-protobuf-project/runtime-go/link/examples/bench/report"
-	"github.com/the-protobuf-project/runtime-go/link/examples/bench/runner"
 )
 
 // deviceOpener returns how the device opens its transport. A serial device makes the pty and says its path first.
@@ -33,87 +30,6 @@ func deviceOpener(o *options, out io.Writer) (drivers.Opener, func(), error) {
 		return drivers.SerialDevice(p.Master, o.unit), p.Close, nil
 	}
 	return nil, none, fmt.Errorf("%w: --role device needs udp, serial, mqtt or can", errUsage)
-}
-
-// measured tallies the sessions of a device after the first: the first is the warm-up of the host, and every later one is a run.
-type measured struct {
-	sessions, runs int
-	open           bool
-	start          runner.Snapshot
-	handled0       int64
-	calls          int64
-	sum            runner.Snapshot
-	last           time.Time
-}
-
-// watch follows the events of the link: it takes the counts at the open of a measured session and adds the difference when it ends.
-func (m *measured) watch(ctx context.Context, e *drivers.End, done chan<- struct{}) {
-	defer close(done)
-	ev := e.Link.Events()
-	for {
-		select {
-		case <-ctx.Done():
-			m.close(e, false)
-			return
-		case x, ok := <-ev:
-			if !ok {
-				m.close(e, false)
-				return
-			}
-			switch x.Kind {
-			case link.EventOpen:
-				m.sessions++
-				m.last = time.Time{}
-				if m.sessions >= 2 {
-					m.open, m.start, m.handled0 = true, e.Snap(), cells.Handled.Load()
-				}
-			case link.EventSessionLost:
-				m.close(e, x.Cause == core.LostCloseReceived)
-				m.last = time.Now()
-			}
-		}
-	}
-}
-
-// close ends the measured session in progress, if there is one.
-// A session that the host closed is counted as lost by the core (LostCloseReceived); that is how every session of a device ends, so it
-// is taken off the count of sessions lost, which then shows only the sessions lost for another cause.
-func (m *measured) close(e *drivers.End, ended bool) {
-	if !m.open {
-		return
-	}
-	m.open = false
-	m.runs++
-	if m.runs == 1 { // the sum is known as far as each session is
-		m.sum.TxKnown, m.sum.UnitsKnown = true, true
-	}
-	now := e.Snap()
-	if ended {
-		now.SessionsLost--
-	}
-	m.sum = drivers.Add(m.sum, runner.Snapshot{Retransmits: now.Retransmits - m.start.Retransmits, WouldBlock: now.WouldBlock - m.start.WouldBlock,
-		SessionsLost: now.SessionsLost - m.start.SessionsLost, Refused: now.Refused - m.start.Refused, TxBytes: now.TxBytes - m.start.TxBytes,
-		TxUnits: now.TxUnits - m.start.TxUnits, TxKnown: now.TxKnown, UnitsKnown: now.UnitsKnown})
-	m.calls += cells.Handled.Load() - m.handled0
-}
-
-// entry is the device's entry: its own counts over the measured sessions.
-func (m *measured) entry(tmpl report.Entry) report.Entry {
-	e := tmpl
-	e.Valid, e.Warm, e.Runs, e.CallsTotal, e.AllocMethod = true, true, m.runs, m.calls, "not taken on the device"
-	e.Counters = report.Counters{Retransmits: m.sum.Retransmits, WouldBlock: m.sum.WouldBlock, SessionsLost: m.sum.SessionsLost, Refused: m.sum.Refused}
-	if m.sum.UnitsKnown {
-		e.TxUnits = &m.sum.TxUnits
-	}
-	if m.sum.TxKnown {
-		e.TxBytes = &m.sum.TxBytes
-	}
-	e.Notes = []string{"the device's counts from the open to the loss of every session after the first (the first is the host's warm-up); handshake packets of those sessions are before the open and not counted"}
-	if m.runs == 0 {
-		why := "no measured session was seen"
-		e.Valid, e.InvalidReason = false, &why
-	}
-	return e
 }
 
 // runDevice serves one cell until it is told to stop (SIGINT, SIGTERM) or no session has been open for --idle, and writes its file.
@@ -168,7 +84,7 @@ wait:
 		case <-ctx.Done():
 			break wait
 		case <-tick.C:
-			if m.sessions > 0 && !m.last.IsZero() && time.Since(m.last) > o.idle {
+			if m.idleFor(o.idle) {
 				break wait
 			}
 		}

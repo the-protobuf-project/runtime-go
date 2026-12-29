@@ -79,11 +79,32 @@ func TestARunAtEightInFlightAndTheTraceVariantsAreRecorded(t *testing.T) {
 	}
 }
 
+// lockedBuffer is a buffer that one goroutine writes while another reads it.
+type lockedBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+// Write appends to the buffer.
+func (l *lockedBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+// String returns what was written so far.
+func (l *lockedBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
+}
+
 func TestAPairOverUDPWritesAHostFileAndADeviceFileThatJoin(t *testing.T) {
 	dir := t.TempDir()
 	hp, dp := freePort(t), freePort(t)
 	hf, df := filepath.Join(dir, "h.json"), filepath.Join(dir, "d.json")
-	var dout, derr bytes.Buffer
+	var dout lockedBuffer
+	var derr bytes.Buffer
 	var wg sync.WaitGroup
 	wg.Add(1)
 	var dcode int
@@ -106,7 +127,7 @@ func TestAPairOverUDPWritesAHostFileAndADeviceFileThatJoin(t *testing.T) {
 		t.Errorf("the entries do not join: %s/%s %s/%s", h.Role, d.Role, h.PairID, d.PairID)
 	}
 	if d.Runs != 3 || d.CallsTotal != 900 || d.TxUnits == nil || d.Counters.SessionsLost != 0 || d.P50 != nil {
-		t.Errorf("device: runs %d, calls %d, units %v, lost %d", d.Runs, d.CallsTotal, d.TxUnits, d.Counters.SessionsLost)
+		t.Errorf("device: runs %d, calls %d, units known %t, lost %d", d.Runs, d.CallsTotal, d.TxUnits != nil, d.Counters.SessionsLost)
 	}
 	if h.TxBytes != nil {
 		t.Error("the UDP driver gives no transport to count, so its bytes are null, not 0")
