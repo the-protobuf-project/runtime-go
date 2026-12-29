@@ -76,10 +76,10 @@ Import `github.com/the-protobuf-project/runtime-go/link` and a wire: `link/udp`,
 
 ## Platforms
 
-The library is pure Go. `go build ./...` passes with `GOOS=linux` and with `GOOS=windows`.
+The library is pure Go and is for macOS, Linux and Windows. `go vet ./...` passes for all three. The serial port of Windows is a name like `COM3`. SocketCAN is part of Linux; on macOS and Windows, use CAN through an slcan adapter on a serial port.
 
 > [!NOTE]
-> Not tried: running on Linux or Windows. The tests ran on macOS. SocketCAN builds only for Linux.
+> Not tried: running on Linux or Windows. The tests ran on macOS.
 
 ## A device in C++
 

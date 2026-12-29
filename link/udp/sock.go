@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net"
 	"sync"
-	"syscall"
 	"time"
 
 	"github.com/the-protobuf-project/runtime-go/link/transport"
@@ -98,10 +97,6 @@ func (s *sock) Close() error {
 	return err
 }
 
-// refused reports the error of a connected UDP socket after an ICMP port
-// unreachable: the peer is not listening yet, which for Link is a lost unit.
-func refused(err error) bool { return errors.Is(err, syscall.ECONNREFUSED) }
-
 // emit gives an event to the reader of Events; false once Close was called.
 func (s *sock) emit(ev transport.Event) bool {
 	select {
@@ -132,7 +127,7 @@ func (s *sock) read() {
 			if n <= s.mtu && !s.emit(transport.Event{Kind: transport.Received, Data: append([]byte(nil), buf[:n]...)}) {
 				return
 			}
-		case refused(err):
+		case refused(err), tooLong(err):
 		case isTimeout(err): // a deadline that the caller of Use left behind
 			_ = s.conn.SetReadDeadline(time.Time{})
 		default:

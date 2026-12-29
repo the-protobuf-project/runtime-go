@@ -10,8 +10,8 @@ import (
 	"github.com/the-protobuf-project/runtime-go/link/transport"
 )
 
-// ErrNotImplemented is returned on a platform that is not macOS or Linux (and
-// not Linux on PowerPC): the serial transport has no code for it.
+// ErrNotImplemented is returned on a platform that is not macOS, Windows or Linux (and
+// on Linux on PowerPC): the serial transport has no code for it.
 var ErrNotImplemented = errors.New("link/serial: not implemented on this platform")
 
 // Defaults of the options.

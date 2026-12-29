@@ -1,11 +1,11 @@
 // Package serial is the Link transport over a serial line: a UART, a USB CDC
-// device or a pty, on macOS and Linux (spec.md section 4.5).
+// device or a pty, on macOS, Linux and Windows (spec.md section 4.5).
 //
 // The line is a byte stream that keeps its order and promises nothing else, so
 // Link adds the COBS frame, the CRC trailer, progress ACKs and the fragment
 // window: the transport states Ordered only, and carries raw bytes. Connect
 // opens the tty raw and non-blocking and owns it; Use borrows an open file. The
-// only dependency is golang.org/x/sys/unix for termios.
+// only dependency is golang.org/x/sys, for termios and for the calls of Windows.
 //
 //	l, err := serial.Connect(ctx, "/dev/cu.usbmodem1101", cfg, serial.WithBaud(115200))
 //
@@ -42,6 +42,12 @@
 //
 // # Platforms
 //
-// macOS and Linux except PowerPC. Elsewhere Connect and Use return
+// macOS, Windows, and Linux except PowerPC. Elsewhere Connect and Use return
 // [ErrNotImplemented]; the package still compiles.
+//
+// On Windows the path is the name of the port, "COM3". It is opened for this program
+// alone, with overlapped calls, and DTR and RTS are on. Use takes a file whose handle was
+// opened with FILE_FLAG_OVERLAPPED and refuses another, because a read that waits on it
+// would hold back every write; os.OpenFile does not open one like that. The Windows code
+// is compiled and has tests over a named pipe; it has not run with a real port.
 package serial
