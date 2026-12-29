@@ -22,4 +22,5 @@ use (
 	./telemetry
 	./transcode
 	./ulid
+	./updates
 )

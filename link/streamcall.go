@@ -110,7 +110,15 @@ func (s *Stream) CloseSend(ctx context.Context) error {
 	if !s.sealed.CompareAndSwap(false, true) {
 		return ErrInvalidArgument
 	}
-	return s.sent(s.send(ctx, newOp(opEnd, s.channel, s.callID, nil)))
+	err := s.send(ctx, newOp(opEnd, s.channel, s.callID, nil))
+	if errors.Is(err, core.ErrNotFound) {
+		select {
+		case <-s.done:
+			return s.err // the peer answered before the END: nothing is left to end, and Result has the reply
+		default:
+		}
+	}
+	return s.sent(err)
 }
 
 func (s *Stream) send(ctx context.Context, o *op) error {
